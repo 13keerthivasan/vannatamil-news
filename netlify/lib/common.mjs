@@ -60,7 +60,7 @@ export async function youtubeApi(ch, key, max) {
    in thirty gets through and takes a twentieth of a second. After that YouTube hands out its cached copy, but
    only to those who say who is asking. So: say it, and ask again in short steps for ms. Every sixth try goes to
    the second address of the same list, in case only the first one is down. */
-const NAMED = { "user-agent": "VannatamilNews/1.0 (+https://vannatamilnews.netlify.app)", accept: "application/atom+xml, application/xml;q=0.9" };
+const NAMED = { "user-agent": "VannatamilNews/1.0 (+https://vannatamil.news)", accept: "application/atom+xml, application/xml;q=0.9" };
 export async function youtubeRss(ch, ms = 5500) {
   const list = "https://www.youtube.com/feeds/videos.xml?", began = Date.now();
   const byChannel = list + "channel_id=" + encodeURIComponent(ch), byUploads = list + "playlist_id=" + encodeURIComponent(uploads(ch));
@@ -70,7 +70,7 @@ export async function youtubeRss(ch, ms = 5500) {
     const xml = res ? await res.text().catch(() => "") : "";
     if (res && res.ok) {
       const videos = readRss(xml);
-      if (videos.length) return videos;
+      if (videos.length) return Object.assign(videos, { latest: true });       /* 15 at most: see keep.mjs */
       why = "returned no videos — check YT_CHANNEL_ID"; empty++;
     } else why = res ? "returned HTTP " + res.status : "did not answer";
     if (Date.now() + 180 - began > ms) break;

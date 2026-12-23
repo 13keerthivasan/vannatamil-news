@@ -34,7 +34,7 @@ Better, connect a Git repo on Netlify: `netlify.toml` already holds every settin
 leave the build fields as they are. (On Vercel or Cloudflare Pages there is nothing to
 build: leave the build command empty and publish the folder holding `index.html`.)
 
-Then point `vannatamil.news` at it in your host's domain settings.
+The address `vannatamil.news` is connected. `README.md`, *Your domain*, says how.
 
 ---
 

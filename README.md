@@ -7,7 +7,11 @@ vannatamil-news/
 ├── package-lock.json
 ├── public/
 │   ├── index.html               the whole website + admin panel
-│   └── logo.png                 picture shown when the home page is shared
+│   ├── logo.png                 picture shown when the home page is shared
+│   ├── 404.html                 what a wrong address shows
+│   ├── _redirects               short addresses, and those of the earlier site
+│   ├── here.txt                 lets the first address find out that the domain answers
+│   └── robots.txt, sitemap.xml  for Google and other search engines
 ├── netlify/
 │   ├── functions/
 │   │   ├── feed.mjs             pulls your YouTube / Instagram / Facebook posts
@@ -77,13 +81,23 @@ public sign-up: add people on the **Team** page. More in `DEPLOY.md`.
 
 ## Your domain
 
-Until you do this, `vannatamil.news` keeps showing the older site, and this one is
-at `vannatamilnews.netlify.app`.
+`vannatamil.news` is connected since 24 December 2026, and these lead to it:
 
-1. Netlify → **Domain management → Add a domain** → `vannatamil.news`, then set the
-   DNS records Netlify shows you at your domain registrar. HTTPS is automatic.
-2. When it is connected, press **Deploys → Trigger deploy** once. That deploy writes the
-   new address into the tags Google, Facebook and WhatsApp read (`netlify.toml` does it).
+- `www.vannatamil.news`
+- the first address, `vannatamilnews.netlify.app`, as long as the domain answers
+- the addresses of the earlier site, and short ones such as `vannatamil.news/admin` (the list is in `public/_redirects`)
+
+How it is set up, in case it ever has to be done again:
+
+| Where | What |
+|---|---|
+| Netlify → **Domain management** | `vannatamil.news` as the primary domain. The certificate for https comes from there and renews by itself. |
+| Hostinger → **Domains → vannatamil.news → DNS** | `ALIAS` `@` → `apex-loadbalancer.netlify.com` and `CNAME` `www` → `vannatamilnews.netlify.app` |
+| The same page at Hostinger | `MX`, `TXT` and the other `CNAME` records are the channel's e-mail. Leave them alone, and never press **Reset DNS records**. |
+
+**Renew the domain at Hostinger every year** (paid until 23 February 2027), or switch on auto-renewal there. If it
+runs out, `vannatamil.news` and its e-mail addresses stop. The site is then still there at
+`vannatamilnews.netlify.app`.
 
 ## Updating later
 
