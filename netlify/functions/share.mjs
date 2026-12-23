@@ -10,8 +10,8 @@
    ──────────────────────────────────────────────────────────────────── */
 
 /* the same two values as CONFIG.supabase in public/index.html — both are public */
-const SB_URL = "https://lzqworlvhufxjzucpzzz.supabase.co";
-const SB_KEY = "sb_publishable_nG9HOIHkjdAkR8_QWUypdg_oWOxwErx";
+const SB_URL = "https://ywqsubzpwccqtlnemizv.supabase.co";
+const SB_KEY = "sb_publishable_PyONGlwFCjcpLhHXPr4P4A_xTo-gFBS";
 const SITE = "Vannatamil News";
 const ABOUT = "வண்ணதமிழ் நியூஸ் — தமிழ்நாடு, மாவட்டம், வணிகம், தொழில்நுட்பம், விளையாட்டு, சினிமா செய்திகள்.";
 
