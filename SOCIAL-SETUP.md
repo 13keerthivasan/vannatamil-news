@@ -62,7 +62,7 @@ Set these in your host's dashboard, **not** in the repo.
 | `GRAPH_VERSION` | default `v23.0`. Bump if Meta deprecates it | no |
 | `YT_MAX` / `IG_MAX` / `FB_MAX` | how far back to go: default 200 / 120 / 100 | no |
 | `CACHE_SECONDS` | default `900` (15 min) | no |
-| `ALLOWED_ORIGIN` | leave unset. Only to keep other sites out, once `vannatamil.news` is connected: `https://vannatamil.news` | no |
+| `ALLOWED_ORIGIN` | leave unset. Only to keep other sites out: `https://vannatamil.news` | no |
 
 `index.html` already calls `/api/feed`. There is no website change to make.
 
@@ -95,8 +95,7 @@ Two things are needed at Meta, the first time only. Both are in the app **websit
 (developers.facebook.com → My Apps → **website1**), which belongs to the channel:
 
 1. **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**: add the address of the site,
-   exactly as the Settings page shows it (`https://vannatamilnews.netlify.app/`), and save. When
-   `vannatamil.news` is connected one day, add `https://vannatamil.news/` as well.
+   exactly as the Settings page shows it (`https://vannatamil.news/`, with the stroke at the end), and save.
 2. **Publish → Publish.** Until then, only people with a role in the app can see what it posts.
 
 Then press the button. Facebook asks on its own page: continue with the account that runs the Page, choose
@@ -114,7 +113,7 @@ If Facebook shows an error instead of its question:
 
 | It says | What to do |
 |---|---|
-| URL blocked, or the domain isn't included in the app's domains | Step 1: the address is missing there, or differs in one character. |
+| URL blocked, or the domain isn't included in the app's domains | Step 1: the address is missing there, or differs in one character. If the left menu has no **Facebook Login for Business**, add it first: **Add Products → Facebook Login for Business → Set Up**. |
 | Invalid scopes | The app lacks a permission: **Use cases → Customize → Permissions and features → Add**. |
 | The app isn't available, or isn't active | Step 2, or sign in with an account that has a role in the app. |
 
@@ -183,7 +182,7 @@ showing the endpoint and the live state of each network.
 You can also hit the endpoint directly:
 
 ```bash
-curl -s https://vannatamilnews.netlify.app/api/feed | head -c 400
+curl -s https://vannatamil.news/api/feed | head -c 400
 ```
 
 Healthy response starts:

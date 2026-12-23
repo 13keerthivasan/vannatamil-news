@@ -5,7 +5,7 @@
   publish   = "public"
   functions = "netlify/functions"
   # Puts this site's real address into the tags that Google, Facebook and WhatsApp read. Netlify fills in
-  # $URL: today vannatamilnews.netlify.app, and vannatamil.news from the first deploy after you connect it.
+  # $URL, the primary domain under Domain management: vannatamil.news since 24 December 2026.
   command   = '''if [ -n "$URL" ]; then sed -i "s#https://vannatamil.news/#https://${URL#*://}/#g" public/index.html; fi'''
 
 # Security headers on every page
@@ -22,3 +22,12 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# vannatamilnews.netlify.app looks for this file at vannatamil.news before it sends anyone there (toDomain in index.html)
+[[headers]]
+  for = "/here.txt"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Which old and short addresses lead where: public/_redirects
