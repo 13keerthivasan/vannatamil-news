@@ -70,7 +70,7 @@
   --band:#17111E; --band-ink:#F6F2F9; --band-muted:#9C8FA9; --band-rule:#332941;
   --f-display:"Noto Serif Tamil","Noto Serif",Georgia,"Times New Roman",serif;
   --f-body:"Hind Madurai","Noto Sans Tamil",ui-sans-serif,system-ui,sans-serif;
-  --wrap:1320px; --gut:28px;
+  --wrap:2600px; --side:clamp(24px,2.2vw,56px); --gut:28px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -104,7 +104,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;pad
 h1,h2,h3,h4{font-family:var(--f-display);font-weight:600;margin:0;line-height:1.24;text-wrap:balance}
 p{margin:0}
 hr{border:none;border-top:1px solid var(--rule);margin:0}
-.wrap{width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:24px}
+.wrap{width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:var(--side)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 
@@ -127,17 +127,19 @@ section{margin-block:52px}
 .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cols.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.cols.c2,.cols.c3,.cols.c4{row-gap:32px}
+.cols.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cols.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cols:is(.c2,.c3,.c4,.c5,.c6){row-gap:32px}
 .cols{display:grid;gap:0}
 .cols>*{padding-inline:var(--gut);min-width:0}
 .cols>*:first-child{padding-inline-start:0}
 .cols>*:last-child{padding-inline-end:0}
 .cols>*+*{border-inline-start:1px solid var(--rule)}
 /* equal columns: every picture and text is the same width, and the rule stands midway between two of them */
-.cols:is(.c2,.c3,.c4){column-gap:calc(var(--gut)*2)}
-.cols:is(.c2,.c3,.c4)>*{position:relative;padding-inline:0;border-inline-start:none}
-.cols:is(.c2,.c3,.c4)>*::before{content:"";position:absolute;inset-block:0;inset-inline-start:calc(var(--gut)*-1);width:1px;background:var(--line,var(--rule))}
-.cols.c2>*:nth-child(2n+1)::before,.cols.c3>*:nth-child(3n+1)::before,.cols.c4>*:nth-child(4n+1)::before{display:none}
+.cols:is(.c2,.c3,.c4,.c5,.c6){column-gap:calc(var(--gut)*2)}
+.cols:is(.c2,.c3,.c4,.c5,.c6)>*{position:relative;padding-inline:0;border-inline-start:none}
+.cols:is(.c2,.c3,.c4,.c5,.c6)>*::before{content:"";position:absolute;inset-block:0;inset-inline-start:calc(var(--gut)*-1);width:1px;background:var(--line,var(--rule))}
+.cols.c2>*:nth-child(2n+1)::before,.cols.c3>*:nth-child(3n+1)::before,.cols.c4>*:nth-child(4n+1)::before,.cols.c5>*:nth-child(5n+1)::before,.cols.c6>*:nth-child(6n+1)::before{display:none}
 
 /* ═══════════ UTILITY BAR ═══════════ */
 .util{border-bottom:1px solid var(--rule-2);background:var(--surface)}
@@ -200,7 +202,7 @@ section{margin-block:52px}
 
 /* ═══════════ LATEST STRIP ═══════════ */
 .strip{border-block:1px solid var(--rule);background:var(--surface);overflow:hidden}
-.strip .wrap{display:flex;align-items:stretch;padding-inline:24px;min-width:0}
+.strip .wrap{display:flex;align-items:stretch;min-width:0}
 .strip-l{display:flex;align-items:center;gap:8px;padding-inline-end:20px;border-inline-end:1px solid var(--rule);flex-shrink:0}
 .strip-l span{font:600 10.5px/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--live)}
 .strip-v{flex:1;min-width:0;overflow:hidden;position:relative;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 52px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 52px),transparent)}
@@ -236,10 +238,15 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 
 /* ═══════════ LEAD BLOCK ═══════════ */
 .top{grid-template-columns:minmax(0,1.62fr) minmax(0,.94fr) minmax(0,.78fr)}
-.lead h1{font-size:clamp(30px,3.9vw,50px);font-weight:700;line-height:1.1;letter-spacing:-.022em;margin-block:4px 14px}
+.asis :is(h1,h2,h3,h4){overflow-wrap:normal!important}
+.lead h1{font-size:clamp(30px,3.9vw,46px);font-weight:700;line-height:1.1;letter-spacing:-.022em;margin-block:4px 14px}
 .lead:hover h1{color:var(--accent)}
 .lead .dek{font-size:17.5px;line-height:1.66;color:var(--ink-2);margin-bottom:14px;max-width:60ch}
+.lead .dek.more{color:var(--muted);font-size:16px}
 .lead .fig{margin-bottom:18px}
+.lead .w{margin-top:20px}
+.lead.txt{display:block;border-top:2px solid var(--ink);padding-top:15px}
+.lead.txt .w{margin-top:0}
 
 .feed{display:flex;flex-direction:column}
 .feed>a{padding-block:20px;border-bottom:1px solid var(--rule-2)}
@@ -296,8 +303,9 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 
 /* ═══════════ CARDS ═══════════ */
 .g{display:grid;gap:var(--gut) var(--gut)}
-.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+.g3{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+.g.fit{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .card{display:flex;flex-direction:column}
 .card .fig{margin-bottom:13px}
@@ -307,6 +315,12 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 .card.wide h3{font-size:20px}
 .card.txt{border-top:2px solid var(--ink);padding-top:15px}
 .card.txt h3{font-size:19px}
+
+/* a column of picture cards, beside the list at the top of the page and beside a story */
+.picks{display:flex;flex-direction:column}
+.picks>a{padding-block:24px;border-bottom:1px solid var(--rule-2)}
+.picks>a:first-child{padding-top:0}
+.picks>a:last-child{border-bottom:none;padding-bottom:0}
 
 /* section list variant */
 .slist>a{display:grid;grid-template-columns:76px minmax(0,1fr);gap:15px;padding-block:16px;border-bottom:1px solid var(--rule-2);align-items:start}
@@ -326,7 +340,7 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 
 /* ═══════════ PAGE HEAD ═══════════ */
 .phead{border-bottom:1px solid var(--ink);background:var(--surface);padding-block:40px 26px;position:relative}
-.phead::after{content:"";position:absolute;left:max(24px,calc(50% - var(--wrap)/2 + 24px));bottom:-1px;width:96px;height:3px;background:var(--kc,var(--accent))}
+.phead::after{content:"";position:absolute;left:max(var(--side),calc(50% - var(--wrap)/2 + var(--side)));bottom:-1px;width:96px;height:3px;background:var(--kc,var(--accent))}
 .phead .wrap{max-width:var(--wrap)}
 .phead h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;letter-spacing:-.025em}
 .phead .sub{color:var(--muted);font-size:16.5px;margin-top:11px;line-height:1.62;text-wrap:balance}
@@ -373,6 +387,8 @@ html[lang="ta"] :is(.prose,.article .dek,.lead .dek){max-width:none}      /* Tam
 
 /* ═══════════ BAND ═══════════ */
 .band{--live:#FF5B76;background:var(--band);color:var(--band-ink);padding-block:56px;margin-block:64px}
+.onair>*{display:grid;align-content:center;justify-items:start}
+.onair>*>:is(.pic,.eyebrow,.index){justify-self:stretch}
 .band h2{color:#fff;font-size:clamp(25px,3.2vw,36px);font-weight:600;letter-spacing:-.018em;margin-bottom:12px}
 .band p{color:var(--band-muted);font-size:16.5px;line-height:1.66;max-width:52ch;margin-bottom:24px;text-wrap:balance}
 .band .eyebrow{border-bottom-color:var(--band-rule)}
@@ -452,6 +468,78 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
 .dbg b{color:var(--ink);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:10px}
 .dbg .ok{color:#2E8B4F}.dbg .no{color:var(--live)}
 
+/* ═══════════ WIDE SCREENS ═══════════
+   The page always fills the window. Up to 1800 pixels the columns simply grow. From there on there is room for more than
+   the same boxes, stretched: a fourth column at the top and five cards in a row; from 2200 pixels, six cards.
+   Stories have three columns from 1500 pixels. The script knows the same numbers: see ROOM. */
+.nav .wrap{justify-content:space-between}
+.navl{padding-inline:calc(var(--navfs,16px)*var(--navp,.78))}
+.navl::after{left:max(0px,calc(var(--navfs,16px)*var(--navp,.78) - 5.5px));right:max(0px,calc(var(--navfs,16px)*var(--navp,.78) - 5.5px))}
+.navl:first-child{padding-inline-start:0}
+.navl:last-child{padding-inline-end:0}
+.navl:first-child::after{left:0}
+.navl:last-child::after{right:0}
+@media (min-width:1141px){
+  .top{grid-template-columns:minmax(0,1.54fr) minmax(0,1.04fr) minmax(0,.76fr)}
+  .lead h1{font-size:clamp(37px,3.3vw,46px)}
+  .lead .dek{max-width:none}
+  .prose{max-width:80ch}
+  .article .dek{max-width:72ch}
+  /* the columns at the top end level: their rows share out the space that is left */
+  .top.full>*>:is(.feed,.picks,.rail){height:100%}
+  .top.full :is(.rblk,.index){display:flex;flex-direction:column;flex:1 0 auto}
+  .top.full :is(.feed,.picks)>a{display:flex;flex-direction:column;justify-content:center}
+  .top.full :is(.feed,.picks)>a:first-child{justify-content:flex-start}
+  .top.full :is(.feed,.picks)>a:last-child{justify-content:flex-end}
+  .top.full .index>a{align-content:center}
+  .top.full .index>a:first-child{align-content:start}
+  .top.full :is(.feed,.picks,.index)>a{flex:2 0 auto}
+  .top.full :is(.feed,.picks,.index)>a:is(:first-child,:last-child){flex-grow:1}
+}
+@media (min-width:761px) and (max-width:1320px){
+  .top .fi{grid-template-columns:minmax(0,1fr) 76px;gap:13px}
+  .top .index>a{grid-template-columns:24px minmax(0,1fr);gap:10px}
+}
+@media (min-width:1321px){
+  .art{grid-template-columns:minmax(0,1fr) clamp(304px,23vw,380px)}
+  .prose{font-size:19px}
+  .prose>p:first-of-type{font-size:20.5px}
+  /* the WhatsApp button keeps to the margin, off the right column */
+  .fab{right:max(0px,calc((var(--side) - 44px)/2))}
+  .fab a{padding:14px}
+  .fab a span{display:none}
+}
+@media (min-width:1500px){
+  .art:has(>.side.l){grid-template-columns:clamp(270px,18vw,520px) minmax(0,1fr) clamp(304px,18vw,520px);gap:clamp(40px,2.8vw,60px)}
+  .side.l{order:-1;position:sticky;top:20px}
+  .art:has(>.side.l)>:is(.side,.rail) .eyebrow h2{font-size:clamp(17.5px,1.18vw,21px)}      /* one line */
+  :is(.prose,.article .dek){max-width:none}
+  :root[lang="en"] .prose{font-size:21px;max-width:90ch}
+  .prose.flow{columns:2;column-gap:clamp(44px,3.6vw,72px)}
+  .prose.flow :is(p,h2,.pq,li){break-inside:avoid}
+  .prose.flow h2{break-after:avoid}
+  .prose.flow>h2:first-child{margin-top:0}
+}
+@media (min-width:1800px){
+  :root{--gut:30px;--wn:5}
+  .art:has(>.side.l){grid-template-columns:20vw minmax(0,1fr) 20vw}
+  .cols.top{grid-template-columns:minmax(0,1.8fr) minmax(0,1.045fr) minmax(0,.935fr) minmax(330px,.875fr)}
+  .lead h1,.article h1{font-size:clamp(46px,2.4vw,62px)}
+  .g4{grid-template-columns:repeat(var(--n,5),minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+  .gal{grid-auto-columns:minmax(0,1fr)}
+  .art:has(>.side.r){grid-template-columns:minmax(0,1fr) clamp(304px,20vw,500px) clamp(304px,18vw,420px);gap:52px}
+  .lvgrid{grid-template-columns:minmax(0,1fr) clamp(304px,20vw,500px) clamp(304px,18vw,420px);gap:52px}
+}
+@media (min-width:2200px){
+  :root{--wn:6}
+  .g4{grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(var(--n,5),minmax(0,1fr))}
+  .art:has(>.side.l){grid-template-columns:clamp(400px,20vw,520px) minmax(0,1fr) clamp(400px,20vw,520px)}
+  .prose,:root[lang="en"] .prose{font-size:22px}
+  .prose>p:first-of-type{font-size:23.5px}
+}
+
 /* ═══════════ RESPONSIVE ═══════════ */
 @media (max-width:1140px){
   :root{--gut:22px}
@@ -479,7 +567,7 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
 @media (max-width:760px){
   .top{grid-template-columns:minmax(0,1fr)}
   .cols.c2,.cols.c3,.cols.c4{grid-template-columns:minmax(0,1fr);row-gap:0}
-  .cols:is(.c2,.c3,.c4)>*:nth-child(n)::before{display:none}
+  .cols:is(.c2,.c3,.c4,.c5,.c6)>*:nth-child(n)::before{display:none}
   .cols>*{padding-inline:0}
   .cols>*+*{border-inline-start:none;border-top:1px solid var(--ink);margin-top:30px;padding-top:26px}
   .top>.railcol .rail{grid-template-columns:minmax(0,1fr)}
@@ -495,9 +583,7 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
   .util .wrap{gap:12px}
 }
 @media (max-width:540px){
-  .wrap{padding-inline:18px}
-  .phead::after{left:18px}
-  .strip .wrap{padding-inline:18px}
+  :root{--side:18px}
   .g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}
   .foot .top{grid-template-columns:minmax(0,1fr);gap:30px}
   .fi{grid-template-columns:minmax(0,1fr) 76px;gap:13px}
@@ -629,8 +715,8 @@ const CONFIG = {
      row level security in the database is what protects your data, not this key.
      Never put the service_role key here. */
   supabase:{
-    url:"https://lzqworlvhufxjzucpzzz.supabase.co",
-    anonKey:"sb_publishable_nG9HOIHkjdAkR8_QWUypdg_oWOxwErx"
+    url:"https://ywqsubzpwccqtlnemizv.supabase.co",
+    anonKey:"sb_publishable_PyONGlwFCjcpLhHXPr4P4A_xTo-gFBS"
   },
   ads:{ leaderboard:null, sidebar:null } /* {img:"…", href:"…", alt:"…"} to go live */
 };
@@ -688,7 +774,7 @@ const T={
  adLead:{ta:"மேல் பேனர் · 970×250 அல்லது 728×90",en:"Leaderboard · 970×250 or 728×90"},
  adSide:{ta:"பக்கப்பட்டி · 300×250",en:"Sidebar · 300×250"},
  adCta:{ta:"இந்த இடத்தைப் பதிவு செய்ய",en:"Book this space"},
- followAll:{ta:"எல்லா தளங்களிலும் எங்களைத் தொடருங்கள்",en:"Follow us everywhere"},
+ followAll:{ta:"எங்களைத் தொடருங்கள்",en:"Follow us everywhere"},
  followAllD:{ta:"யூடியூப், பேஸ்புக், இன்ஸ்டாகிராம் மற்றும் வாட்ஸ்அப் சேனலில் உடனடி அப்டேட்கள்.",en:"Instant updates on YouTube, Facebook, Instagram and the WhatsApp channel."},
  subscribe:{ta:"சேனலை சப்ஸ்கிரைப் செய்யுங்கள்",en:"Subscribe to the channel"},
  minRead:{ta:"நிமிட வாசிப்பு",en:"min read"},
@@ -698,7 +784,7 @@ const T={
  loadFail:{ta:"இப்போது ஏற்ற முடியவில்லை",en:"Couldn't load this right now"},
  loadFailD:{ta:"இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யுங்கள்.",en:"Check your connection and try again."},
  now:{ta:"இப்போது",en:"just now"},
- sendNews:{ta:"செய்தி அனுப்ப",en:"Send us a story"},
+ sendNews:{ta:"செய்தி அனுப்ப",en:"Send us a story"}, tipD:{ta:"உங்கள் பகுதிச் செய்திகளையும் படங்களையும் வாட்ஸ்அப்பில் எங்களுக்கு அனுப்பலாம்.",en:"Send us news and pictures from your area on WhatsApp."},
  newsroom:{ta:"செய்தி மையம்",en:"Newsroom"},
  company:{ta:"நிறுவனம்",en:"Company"}
 };
@@ -901,7 +987,7 @@ const tsOf=o=>o.ts!=null?o.ts:SEED_AT-(o.mins||0)*60000;
 const storyHref=id=>"#/story/"+encodeURIComponent(id);
 /* shorten at a word, never through the middle of one */
 const clip=(s,n)=>{s=String(s||"").replace(/\*+/g,"").replace(/\s+/g," ").trim(); if(s.length<=n)return s;
- const c=s.slice(0,n), w=c.replace(/\s+\S*$/,""); return (w.length>n/2?w:c.replace(/[\uD800-\uDBFF]$/,""))+"…"};
+ const c=s.slice(0,n), w=c.replace(/\s+\S*$/,""); return (w.length>n/2?w:c.replace(/[\uD800-\uDBFF]$/,"")).replace(/[\s,;:.–—-]+$/,"")+"…"};
 /* **bold** and *italic*, everything else shown as typed */
 const rich=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s](?:[^*]*[^*\s])?)\*(?![*\w])/g,"$1<em>$2</em>");
 const VID_RE=/^[\w-]{11}$/;
@@ -946,6 +1032,83 @@ function items(){
 const byCat=id=>items().filter(i=>i.cat===id);
 const vidItems=()=>items().filter(i=>i.vid);
 
+/* ═══════════ ROOM ═══════════
+   The same numbers as in the styles, see WIDE SCREENS. Wide screens show more stories, not just bigger ones. */
+const [DESK,TRIO,...ROOM]=[1141,1500,1800,2200].map(n=>window.matchMedia(`(min-width:${n}px)`));
+const room=()=>ROOM.filter(m=>m.matches).length;   /* 0 up to 1800 pixels, 1 on a full-size desktop screen, 2 beyond 2200 */
+const perRow=()=>4+room();
+/* how many of a list to show so that the last row is full, as long as there is more */
+const fillRows=(list,n,per)=>Math.min(list.length,Math.ceil(n/per)*per);
+/* a block of cards; when there are too few for one row, they share it */
+function cardGrid(list,o){o=o||{};
+ const big=o.wide||o.big, per=(big?3:4)+room();
+ return `<div class="g ${big?"g3":"g4"}"${list.length<per&&room()?` style="--n:${Math.max(3,list.length)}"`:""}>${list.map(i=>card(i,o)).join("")}</div>`;
+}
+/* cards side by side: one without a picture shows more of its text, so that all are about equally tall */
+function evenCards(list){
+ const n=list.length, W=Math.min(innerWidth,2600), px=DESK.matches?(W-2*Math.max(24,Math.min(56,W*.022))-(n-1)*(room()?60:56))/n:0;
+ const tall=list.map(i=>cardTall(i,px)+23.2*plain(L(i.d),14.5,px)), goal=Math.max(...tall);
+ return list.map((i,k)=>{
+  const s=px&&STORIES.find(x=>x.id===i.id), all=s?paras(s).join(" "):"", free=Math.floor((goal-tall[k]-9)/23.2);
+  return card(i,{dek:true,more:all&&free>1?clip(all,free*(px-29)/(13*ems(all)/all.length)):""}) });
+}
+const pairUnder=list=>list.length?`<div class="g g2" style="margin-top:36px;padding-top:28px;border-top:1px solid var(--rule)">${list.map(i=>card(i)).join("")}</div>`:"";
+const picks=(list,bare)=>`<div class="picks">${list.map(i=>card(i)).concat((bare||[]).map(i=>card(i,{bare:true}))).join("")}</div>`;
+
+/* How tall things will be, from the length of their headlines. Right to within a line, and known before anything is drawn.
+   Every line loses about half a word at its end. */
+const ems=s=>{s=String(s||"");return s.length*.48+(s.match(/[\u0b80-\u0bff]/g)||[]).length*.17};      /* width of a text, in letter heights */
+const linesOf=(s,size,px)=>Math.max(1,Math.ceil(ems(s)*size/Math.max(size,px-2.2*size)));
+const plain=(s,size,px)=>s?linesOf(s,size*.9,px):0;                                  /* running text: narrower letters */
+const rowTall=(i,px,p)=>{const pic=!!imgOf(i.img); return 41+Math.max(pic?92:0,55+24.8*linesOf(L(i.h),18.5,pic?px-(p||108):px))};
+const cardTall=(i,px)=>imgOf(i.img)?109+px*.5625+23.8*linesOf(L(i.h),17.5,px):113+25.8*linesOf(L(i.h),19,px);
+const bareTall=(i,px)=>96+23.8*linesOf(L(i.h),17.5,px);
+const lineTall=(i,px)=>31+22*linesOf(L(i.h),15.5,px-48);
+/* goes down a list and takes every story that still fits, looking past at most three that are too tall */
+function fill(list,space,tall,min,max){
+ const got=[]; let h=0,skip=0;
+ for(const i of list){ if(got.length>=max)break; const x=tall(i); if(got.length<min||h+x<=space){got.push(i);h+=x} else if(++skip>3)break }
+ return {got,h};
+}
+
+/* What stands in the columns at the top of the home page and of a section, so that they end level: the list beside the main
+   story, a column of picture cards (wide screens), cards under a main story that is short, and the headlines on the right.
+   near: the page's own stories, they come first. far: from other sections, where near runs out and for the right column. */
+function topPlan(li,near,far,home){
+ const s=STORIES.find(x=>x.id===li.id), body=s?paras(s):[], few=near.length<4;
+ const done=(o,used)=>{const u=new Set(used), free=i=>!u.has(i); return {...o,rest:near.filter(free),spare:far.filter(free)}};
+ if(!DESK.matches){                                                                  /* phones and tablets: the usual numbers */
+  const pool=near.concat(far), feed=pool.splice(0,home||few?5:4), under=!home&&few?pool.splice(0,2):[], mine=new Set(near);
+  const more=(home?pool:pool.filter(i=>!mine.has(i))).slice(0,5);
+  return done({feed,pick:[],bare:[],under,more,text:home?clip(body[0],185):"",full:false},feed.concat(under,more));
+ }
+ const four=room()>0, W=Math.min(innerWidth,2600), line=W-2*Math.max(24,Math.min(56,W*.022)), g=four?30:28;
+ const part=n=>line*n/(four?4.655:3.34);                                             /* the shares of .cols.top */
+ const leadW=part(four?1.8:1.54)-g, feedW=part(four?1.045:1.04)-2*g, pickW=part(.935)-2*g, railW=(four?Math.max(330,part(.875)):part(.76))-g;
+ const size=four?Math.max(46,Math.min(62,W*.024)):Math.max(37,Math.min(46,W*.033)), all=body.join(" ");
+ const base=(imgOf(li.img)?leadW*.5625+(home?208+18.6*plain(L(li.h)+" · "+CONFIG.site.name,12,leadW):100):home?177:79)+size*1.1*linesOf(L(li.h),size,leadW)+(L(li.d)?29*plain(L(li.d),17.5,leadW):-14);
+ /* n lines of the story itself, under the main headline */
+ const words=n=>all&&clip(all,Math.max(185,n*(leadW-32)/(14.4*ems(all)/all.length))), wordsTall=x=>x?14+26.6*plain(x,16,leadW):0;
+ const once=(f,...a)=>{const m=new Map(); return i=>{if(!m.has(i))m.set(i,f(i,...a)); return m.get(i)}};
+ const row=once(rowTall,feedW,W<1321?89:108), big=once(cardTall,pickW), pair=once(cardTall,(leadW-g)/2), small=once(bareTall,pickW), short=once(lineTall,railW);
+ const stock=near.slice(0,40).concat(far.slice(0,40)), mine=new Set(near), none={got:[],h:0};
+ /* try a few heights, fill every column up to it, and keep the one that leaves the least empty space.
+    583: the live box and the ad on the right */
+ let best;
+ for(let top=1000;top<=1360;top+=15)for(const u of [0,1,2]){
+  let pool=stock; const take=x=>{const t=new Set(x.got); pool=pool.filter(i=>!t.has(i)); return x};
+  const a=take(fill(pool,top+40,row,4,10)), b=four?take(fill(pool,top+49,big,2,5)):none, c=four?take(fill(pool,top+49-b.h,small,0,2)):none;
+  const under=pool.slice(0,2*u); take({got:under});                                  /* u rows of two cards under the main story */
+  let own=base+(u?65-g:0); for(let k=0;k<2*u;k+=2)own+=g-49+Math.max(0,...under.slice(k,k+2).map(pair));
+  const d=fill(home?pool:pool.filter(i=>!mine.has(i)),top-583,short,3,10);
+  const text=words(Math.min(12,Math.floor((top-own-14)/26.6))), lead=own+wordsTall(text), rest=[a.h-40,d.h+583].concat(four?b.h+c.h-49:[]);
+  const most=Math.max(lead,...rest), loss=2*(most-lead)+rest.reduce((x,y)=>x+most-y,0)+u*25+(most-1000)/10;
+  if(!best||loss<best.loss)best={loss,feed:a.got,pick:b.got,bare:c.got,under,more:d.got,text};
+ }
+ const used=best.feed.concat(best.pick,best.bare,best.under,best.more);
+ return done({...best,full:used.length<stock.length},used);
+}
+
 /* ═══════════ BLOCKS ═══════════ */
 function eyebrow(title,color,more,moreHref){
  return `<div class="eyebrow" style="--kc:${color||"var(--accent)"}"><h2>${esc(title)}</h2>`+
@@ -978,11 +1141,11 @@ function adBox(kind,href){
    Lower down on the page there is only the box that sells the space, and only while it is free. */
 const lbHouse=()=>adOk(CONFIG.ads.leaderboard)?"":`<section>${adSlot("lb")}</section>`;
 function card(i,o){o=o||{};
- const c=CAT(i.cat), has=!!imgOf(i.img);
- return `<a class="card${o.wide?" wide":""}${has?"":" txt"}" href="${i.href}">`+
+ const c=CAT(i.cat), has=!o.bare&&!!imgOf(i.img);
+ return `<a class="card${o.wide?" wide":""}${has||o.bare?"":" txt"}" href="${i.href}">`+
   (has?fig(i.img,{play:!!i.vid,sm:!o.wide,alt:L(i.h)}):"")+
   `<span class="kicker" style="--kc:${c.c}">${esc(L(c))}</span>`+
-  `<h3>${esc(L(i.h))}</h3>`+(o.dek&&i.d?`<p class="dek">${esc(L(i.d))}</p>`:"")+dline(i,true,true)+`</a>`;
+  `<h3>${esc(L(i.h))}</h3>`+(o.dek&&i.d?`<p class="dek">${esc(L(i.d))}</p>`:"")+(o.more?`<p class="dek">${esc(o.more)}</p>`:"")+dline(i,true,true)+`</a>`;
 }
 function feedRow(i){
  const c=CAT(i.cat), has=!!imgOf(i.img);
@@ -1015,7 +1178,7 @@ const moreBtn=(k,n,all)=>`<div class="morerow"><button class="btn" type="button"
 function busyBlock(){
  const row='<div class="fig"></div><b></b><b class="s"></b>';
  return `<div class="wrap" role="status" aria-label="${esc(t("loading"))}"><section class="cols top sk" style="margin-top:34px">
-   <div>${row}<b></b></div><div>${row}</div><div class="railcol"><div class="rail"><div>${row}</div></div></div></section></div>`;
+   <div>${row}<b></b></div><div>${row}</div>${room()?`<div>${row}</div>`:""}<div class="railcol"><div class="rail"><div>${row}</div></div></div></section></div>`;
 }
 /* the database did not answer: say so and offer another go, instead of claiming the page does not exist */
 function failBlock(key){
@@ -1046,33 +1209,36 @@ V.home=function(){
  const lead=STORIES.find(s=>s.lead)||STORIES[0];
  const li=all.find(i=>i.kind==="story"&&i.id===lead.id);
  const lc=CAT(li.cat);
- const rest=all.filter(i=>i.id!==li.id);
- const feed=rest.slice(0,5);
- const idx=rest.slice(5,10);
- const shown=new Set([li.id].concat(feed.map(i=>i.id)));
- const vids=vidItems().filter(i=>!shown.has(i.id)).slice(0,4);
+ const rest=all.filter(i=>i.id!==li.id), wide=room(), per=perRow();
+ const {feed,pick,bare,under,more:idx,text,full}=topPlan(li,rest,[],true);
+ const shown=new Set([li.id].concat(feed.concat(pick,bare,under).map(i=>i.id)));
+ const free=vidItems().filter(i=>!shown.has(i.id)), fresh=free.filter(i=>!idx.some(x=>x.id===i.id));
+ const vids=(fresh.length>=per?fresh:free).slice(0,per);                             /* not what "more news" lists already, if possible */
  vids.forEach(i=>shown.add(i.id));
- const across=rest.filter(i=>!shown.has(i.id)&&!idx.some(x=>x.id===i.id)).slice(0,4);
- const gal=vidItems().filter(i=>imgOf(i.img)&&i.id!==li.id).slice(0,8);
- const duo=["business","technology","sports","entertainment","tamil-nadu","district"].filter(id=>byCat(id).length).slice(0,2);
- const first=paras(lead)[0];
+ const across=rest.filter(i=>!shown.has(i.id)&&!idx.some(x=>x.id===i.id)).slice(0,per);
+ across.forEach(i=>shown.add(i.id));
+ const pics=vidItems().filter(i=>imgOf(i.img)&&i.id!==li.id);
+ const gal=pics.filter(i=>!shown.has(i.id)).concat(pics.filter(i=>shown.has(i.id))).slice(0,wide?per+1:8);      /* pictures not seen above come first */
+ const air=SOCIAL.posts.find(isStream), airPic=wide?(air||pics[0]&&{videoId:pics[0].vid}||{}).videoId:"";
+ const duo=["business","technology","sports","entertainment","tamil-nadu","district"].map(id=>[id,byCat(id).length]).filter(x=>x[1])
+  .sort((a,b)=>(a[1]<2)-(b[1]<2)).map(x=>x[0]).slice(0,wide?3:2);                      /* a section with a single story only if there is no other */
 
  return `<div class="wrap">
 
- <section class="cols top" style="margin-top:34px">
-   <div><a class="lead" href="${li.href}">
-     ${fig(li.img,{play:!!li.vid,alt:L(li.h)})}
-     <div class="cap">${esc(L(li.h))} · ${esc(CONFIG.site.name)}</div>
-     <div style="margin-top:20px">
+ <section class="cols top${full?" full":""}" style="margin-top:34px">
+   <div><a class="lead${imgOf(li.img)?"":" txt"}" href="${li.href}">
+     ${imgOf(li.img)?fig(li.img,{play:!!li.vid,alt:L(li.h)})+`<div class="cap">${esc(L(li.h))} · ${esc(CONFIG.site.name)}</div>`:""}
+     <div class="w">
        <span class="kicker" style="--kc:${lc.c}">${esc(L(lc))}</span>
        <h1>${esc(L(li.h))}</h1>
        ${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}
-       ${first?`<p class="dek" style="color:var(--muted);font-size:16px">${esc(clip(first,185))}</p>`:""}
+       ${text?`<p class="dek more">${esc(text)}</p>`:""}
        <span class="btn" style="margin-block:16px 14px;padding:11px 20px">${esc(t("readOn"))}</span>
        ${dline(li,true)}
-     </div></a>
+     </div></a>${pairUnder(under)}
    </div>
    <div><div class="feed">${feed.map(feedRow).join("")}</div></div>
+   ${pick.length?`<div>${picks(pick,bare)}</div>`:""}
    <div class="railcol"><div class="rail">
      ${livePanel()}
      ${indexBlock(t("mostRead"),idx)}
@@ -1081,26 +1247,27 @@ V.home=function(){
  </section>
 
  ${vids.length?`<section>${eyebrow(t("videos"),"var(--live)",t("viewAll"),"#/videos")}
-   <div class="g g4">${vids.map(i=>card(i)).join("")}</div>
+   ${cardGrid(vids)}
  </section>`:""}
 
  ${lbHouse()}
 
  ${across.length?`<section>${eyebrow(t("across"),"var(--c-cyan)",t("viewAll"),"#/category/tamil-nadu")}
-   <div class="cols c${Math.min(across.length,4)}">
-     ${across.map(i=>`<div>${card(i,{dek:true})}</div>`).join("")}
+   <div class="cols c${across.length}">
+     ${evenCards(across).map(c=>`<div>${c}</div>`).join("")}
    </div>
  </section>`:""}
  </div>
 
  <div class="band"><div class="wrap">
-   <div class="cols c2" style="align-items:center">
+   <div class="cols c${airPic?3:2} onair">
      <div>
        <span class="kicker" style="--kc:var(--live)">${esc(t("live"))} · 24×7</span>
        <h2>${esc(t("liveNow"))}</h2>
        <p>${esc(t("liveDesc"))}</p>
        <a class="btn btn-f" href="#/live">${esc(t("watchLive"))}</a>
      </div>
+     ${airPic?`<div style="--line:var(--band-rule)"><a class="pic" href="#/live" aria-label="${esc(t("watchLive"))}">${fig(airPic,{play:true})}</a></div>`:""}
      <div style="--line:var(--band-rule)">
        ${eyebrow(t("replays"),"var(--live)")}
        <div class="index">${replays().slice(0,4).map((r,n)=>`<a href="${r.href}" ${r.attr} style="border-bottom-color:var(--band-rule)">
@@ -1115,30 +1282,36 @@ V.home=function(){
    <div class="gal">${gal.map(i=>`<a href="${i.href}">${fig(i.img,{play:true,sm:true,alt:L(i.h)})}<h4>${esc(L(i.h))}</h4></a>`).join("")}</div>
  </section>`:""}
 
- ${duo.length>1?`<section class="cols c2">
+ ${duo.length>1?`<section class="cols c${duo.length}">
    ${duo.map(id=>{const c=CAT(id);
      return `<div>${eyebrow(L(c),c.c,t("viewAll"),"#/category/"+id)}<div class="slist">${byCat(id).slice(0,3).map(listRow).join("")}</div></div>`}).join("")}
  </section>`:""}
 
  ${SOCIAL.ok?`<section>${eyebrow(t("wall"),"var(--c-magenta)",t("viewAll"),"#/social")}
-   <div class="wall">${SOCIAL.posts.slice(0,4).map(sTile).join("")}</div>
+   <div class="wall">${SOCIAL.posts.slice(0,per).map(sTile).join("")}</div>
  </section>`:""}
 
- <section class="cols c2" style="align-items:start">
+ <section class="cols c${wide&&CONFIG.site.whatsapp?3:2}">
    <div>${eyebrow(t("epTitle"),"var(--accent)")}
      <p style="color:var(--muted);font-size:15.5px;line-height:1.7;margin-bottom:20px;max-width:46ch">${esc(t("epSub"))}</p>
      <a class="btn" href="#/epaper">${esc(t("epaper"))}</a></div>
    <div>${eyebrow(t("followAll"),"var(--c-magenta)")}
      <p style="color:var(--muted);font-size:15.5px;line-height:1.7;margin-bottom:20px;max-width:46ch">${esc(t("followAllD"))}</p>
      <div class="usoc" style="color:var(--ink-2);gap:20px;font-size:0">${socLinks()}</div></div>
+   ${wide&&CONFIG.site.whatsapp?`<div>${eyebrow(t("sendNews"),"var(--ok)")}
+     <p style="color:var(--muted);font-size:15.5px;line-height:1.7;margin-bottom:20px;max-width:46ch">${esc(t("tipD"))}</p>
+     <a class="btn" href="https://wa.me/${esc(CONFIG.site.whatsapp)}" target="_blank" rel="noopener">${sv("wa")}${esc(t("joinWa"))}</a></div>`:""}
  </section>
  </div>`;
 };
 
 const CATPAGE={n:24};
+/* the top of a section's page; what is left of its stories follows below */
+const catTop=id=>{const list=byCat(id); return topPlan(list[0],list.slice(1),items().filter(i=>i.cat!==id))};
 function catHTML(id){
- const rest=byCat(id).slice(5), shown=rest.slice(0,CATPAGE.n);
- return `<div class="g g4">${shown.map(i=>card(i)).join("")}</div>`+(rest.length>shown.length?moreBtn("cat",shown.length,rest.length):"");
+ const {rest,spare,more}=catTop(id), per=perRow(), shown=rest.slice(0,fillRows(rest,CATPAGE.n,per));
+ const gap=DESK.matches&&shown.length===rest.length?(per-shown.length%per)%per:0;      /* the last row is filled up from other sections, each labelled */
+ return cardGrid(shown.concat(spare.concat(more).slice(0,gap)))+(rest.length>shown.length?moreBtn("cat",shown.length,rest.length):"");
 }
 V.category=function(id){
  if(!isCat(id))return V.notfound();
@@ -1147,20 +1320,18 @@ V.category=function(id){
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(L(c))}</span></div>
    <h1>${esc(L(c))}</h1><p class="sub">${esc(LANG==="ta"?c.dTa:c.dEn)}</p></div></div>`;
  if(!list.length)return head+`<div class="wrap"><section>${emptyBox(t("soon"),t("soonD"),CONFIG.site.youtube,t("subscribe"))}</section></div>`;
- const li=list[0], rest=list.slice(1), others=items().filter(i=>i.cat!==id);
  /* a section with only a few stories is topped up from the others, each still labelled with its own section */
- const short=rest.length<4, feed=rest.slice(0,4).concat(short?others.splice(0,5-rest.length):[]);
- const under=short?others.splice(0,2):[], more=others.slice(0,5);
+ const li=list[0], {feed,pick,bare,under,more,text,full,rest}=catTop(id);
  return head+`<div class="wrap">
-  <section class="cols top" style="margin-top:34px">
-   <div><a class="lead" href="${li.href}">${fig(li.img,{play:!!li.vid,alt:L(li.h)})}
-     <div style="margin-top:20px"><span class="kicker" style="--kc:${c.c}">${esc(L(c))}</span>
-     <h1>${esc(L(li.h))}</h1>${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}${dline(li,true)}</div></a>
-     ${under.length?`<div class="g g2" style="margin-top:36px;padding-top:28px;border-top:1px solid var(--rule)">${under.map(i=>card(i)).join("")}</div>`:""}</div>
+  <section class="cols top${full?" full":""}" style="margin-top:34px">
+   <div><a class="lead${imgOf(li.img)?"":" txt"}" href="${li.href}">${imgOf(li.img)?fig(li.img,{play:!!li.vid,alt:L(li.h)}):""}
+     <div class="w"><span class="kicker" style="--kc:${c.c}">${esc(L(c))}</span>
+     <h1>${esc(L(li.h))}</h1>${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}${text?`<p class="dek more">${esc(text)}</p>`:""}${dline(li,true)}</div></a>${pairUnder(under)}</div>
    <div><div class="feed">${feed.map(feedRow).join("")}</div></div>
+   ${pick.length?`<div>${picks(pick,bare)}</div>`:""}
    <div class="railcol"><div class="rail">${livePanel()}${indexBlock(t("mostRead"),more)}${adSlot("sb")}</div></div>
   </section>
-  ${rest.length>4?`<section>${eyebrow(t("latest"),c.c)}<div id="catbox" data-cat="${esc(id)}">${catHTML(id)}</div></section>`:""}
+  ${rest.length?`<section>${eyebrow(t("latest"),c.c)}<div id="catbox" data-cat="${esc(id)}">${catHTML(id)}</div></section>`:""}
  </div>`;
 };
 
@@ -1174,8 +1345,11 @@ V.story=function(id){
   return st==="wait"?busyBlock():st==="fail"?failBlock("story:"+id):V.notfound();
  }
  const c=CAT(s.cat), ts=tsOf(s), place=L(s.place), tags=L(s.tags)||[];
- const rel=items().filter(i=>i.id!==s.id&&i.cat===s.cat).slice(0,4);
- const more=items().filter(i=>i.id!==s.id&&i.cat!==s.cat).slice(0,4);
+ const trio=TRIO.matches, near=items().filter(i=>i.id!==s.id&&i.cat===s.cat), other=items().filter(i=>i.id!==s.id&&i.cat!==s.cat);
+ /* with three columns: related stories with pictures on the left, other news on the right. Otherwise one column has the related ones. */
+ const side=trio?near.concat(other).slice(0,3):[], used=new Set(side.map(i=>i.id));
+ const rel=trio?other.filter(i=>!used.has(i.id)).slice(0,5):near.slice(0,4); rel.forEach(i=>used.add(i.id));
+ const more=other.concat(trio?near:[]).filter(i=>!used.has(i.id)).slice(0,perRow());
  const body=paras(s).map(p=>`<p>${rich(p)}</p>`).join("");
  return `<div class="wrap"><div class="art">
   <article class="article">
@@ -1196,16 +1370,17 @@ V.story=function(id){
    ${s.vid?`<div style="margin-top:30px">${eyebrow(t("videos"),c.c)}${videoBlock(s.vid,L(s.h))}</div>`:""}
    ${tags.length?`<div class="tagr"><span class="label">${esc(t("tags"))}</span>${tags.map(x=>`<a class="tag" href="#/search?q=${encodeURIComponent(x)}">${esc(x)}</a>`).join("")}</div>`:""}
   </article>
-  <aside class="rail">${livePanel()}${rel.length?indexBlock(t("related"),rel):""}${adSlot("sb")}</aside>
+  ${side.length?`<aside class="side l">${eyebrow(t(near.length?"related":"latest"),c.c)}${picks(side)}</aside>`:""}
+  <aside class="rail">${livePanel()}${rel.length?indexBlock(t(trio?"mostRead":"related"),rel):""}${adSlot("sb")}</aside>
  </div>
- ${more.length?`<section>${eyebrow(t("latest"),"var(--accent)",t("viewAll"),"#/")}<div class="g g4">${more.map(i=>card(i)).join("")}</div></section>`:""}
+ ${more.length?`<section>${eyebrow(t("latest"),"var(--accent)",t("viewAll"),"#/")}${cardGrid(more)}</section>`:""}
  </div>`;
 };
 
 const VIDPAGE={n:24};
 function vidsHTML(){
- const news=vidItems().filter(i=>!i.series), shown=news.slice(0,VIDPAGE.n);
- return `<div class="g g3">${shown.map(i=>card(i,{dek:true,wide:true})).join("")}</div>`+
+ const news=vidItems().filter(i=>!i.series), shown=news.slice(0,fillRows(news,VIDPAGE.n,3+room()));
+ return cardGrid(shown,{dek:true,wide:true})+
   (news.length>shown.length?moreBtn("vids",shown.length,news.length):"");
 }
 V.videos=function(){
@@ -1218,7 +1393,7 @@ V.videos=function(){
  <div class="wrap">
   <section><div class="fstat"><i></i><span class="tnum">${news.length} ${esc(t("videosWord"))}</span>${SOCIAL.live.some(p=>p.source==="youtube")?`<span class="sep"></span><span>${esc(t("fromChannel"))}</span>`:""}</div>
    <div id="vidbox">${vidsHTML()}</div></section>
-  ${series.length?`<section>${eyebrow(LANG==="ta"?"வண்ண நேரம் — சிறு கதைகள்":"Vanna Neram — short stories","var(--c-purple)")}<div class="g g3">${series.map(i=>card(i)).join("")}</div></section>`:""}
+  ${series.length?`<section>${eyebrow(LANG==="ta"?"வண்ண நேரம் — சிறு கதைகள்":"Vanna Neram — short stories","var(--c-purple)")}${cardGrid(series,{big:true})}</section>`:""}
   ${lbHouse()}</div>`;
 };
 
@@ -1229,7 +1404,9 @@ V.video=function(vid){
   const st=ask("video:"+vid,()=>fetchVideo(vid));
   return st==="wait"||!SOCIAL.done?busyBlock():st==="fail"?failBlock("video:"+vid):V.notfound();
  }
- const c=CAT(it.cat), rel=vidItems().filter(i=>i.vid!==vid).slice(0,4);
+ const c=CAT(it.cat), next=vidItems().filter(i=>i.vid!==vid), W=Math.min(innerWidth,2600);
+ /* wide screens: as many related videos beside the player as it is tall */
+ const side=room()?next.splice(0,fill(next,W*.32+60,i=>rowTall(i,W*.2),3,7).got.length):[], rel=next.slice(0,perRow());
  return `<div class="wrap">
   <section style="margin-top:30px">
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<a href="#/videos">${esc(t("videos"))}</a></div>
@@ -1239,10 +1416,11 @@ V.video=function(vid){
       <h1 data-title style="font-size:clamp(24px,3.2vw,36px);font-weight:700;letter-spacing:-.02em;margin-bottom:12px">${esc(L(it.h))}</h1>
       ${dline(it,true)}
       ${it.kind==="story"?`<div style="margin-top:22px"><a class="btn" href="${it.href}">${esc(t("readOn"))}</a></div>`:""}</div></div>
+    ${side.length?`<aside class="side r">${eyebrow(t("related"),c.c)}<div class="feed">${side.map(feedRow).join("")}</div></aside>`:""}
     <aside class="rail">${livePanel()}${adSlot("sb")}</aside>
    </div>
   </section>
-  ${rel.length?`<section>${eyebrow(t("related"),c.c,t("viewAll"),"#/videos")}<div class="g g4">${rel.map(i=>card(i)).join("")}</div></section>`:""}</div>`;
+  ${rel.length?`<section>${eyebrow(t(side.length?"videos":"related"),c.c,t("viewAll"),"#/videos")}${cardGrid(rel)}</section>`:""}</div>`;
 };
 
 /* YouTube titles of this channel mark a broadcast with 🔴LIVE or நேரலை */
@@ -1273,10 +1451,10 @@ V.live=function(){
    <div><div class="thr">${screen}
      <div class="thrbar"><span class="lvtag">${esc(last?t("lastLive"):t("live"))}</span>
        <span class="t">${esc(last?last.title:CONFIG.site.nameTa)}</span><span class="s tnum">${esc(last?relTime(postTime(last)):fmtDate(new Date()))}</span></div></div>
-     <div style="margin-top:36px">${eyebrow(t("replays"),"var(--live)")}
+     ${room()?"</div><div>":'<div style="margin-top:36px">'}${eyebrow(t("replays"),"var(--live)")}
        <div class="feed">${replays(vid).map(r=>`<a href="${r.href}" ${r.attr}>
          <div class="fi nomed"><div><span class="kicker" style="--kc:var(--live)">${esc(t("live"))}</span>
-         <h3>${esc(r.title)}</h3><span class="dline tnum">${esc(relTime(r.ts))}</span></div></div></a>`).join("")}</div></div></div>
+         <h3>${esc(r.title)}</h3><span class="dline tnum">${esc(relTime(r.ts))}</span></div></div></a>`).join("")}</div>${room()?"":"</div>"}</div>
    <div><div class="chat${/^<iframe/.test(chat)?"":" off"}"><div class="chat-h"><span class="label">${esc(t("liveChat"))}</span></div>${chat}</div>
      <div style="margin-top:28px">${adSlot("sb")}</div></div>
  </section></div>`;
@@ -1304,7 +1482,7 @@ V.epaper=function(){
      ?`<div style="border:1px solid var(--rule)"><div style="display:flex;align-items:center;gap:14px;padding:14px 18px${box?";border-bottom:1px solid var(--rule)":""}">
         <span class="label">${esc(epDate(e.editionDate)||t("epTitle"))}</span>
         <a class="btn btn-a" style="margin-inline-start:auto;padding:9px 16px" href="${esc(pdf)}" target="_blank" rel="noopener">${esc(t("download"))}</a></div>
-       ${box?`<div style="aspect-ratio:1/1.414;background:var(--sunken)"><iframe src="${esc(box)}" style="width:100%;height:100%;border:0" title="${esc(t("epTitle"))}"></iframe></div>`:""}</div>`
+       ${box?`<div style="aspect-ratio:1/1.414;max-height:1300px;width:100%;background:var(--sunken)"><iframe src="${esc(box)}" style="width:100%;height:100%;border:0" title="${esc(t("epTitle"))}"></iframe></div>`:""}</div>`
      :emptyBox(t("epEmpty"),t("epEmptyD"),CONFIG.site.whatsapp?"https://wa.me/"+CONFIG.site.whatsapp:"",t("joinWa"))}
      <div class="cols c${steps.length}" style="margin-top:38px">
        ${steps.map(([h,d],n)=>`<div><span class="label" style="color:var(--accent)">0${n+1}</span>
@@ -1312,6 +1490,7 @@ V.epaper=function(){
          <p style="color:var(--muted);font-size:14.5px;line-height:1.66">${esc(d)}</p></div>`).join("")}</div>
      ${back.length?`<div style="margin-top:44px">${eyebrow(t("epBack"),"var(--accent)")}
        <div class="tagr" style="margin-top:0;padding-top:0;border-top:none">${back.map(x=>`<a class="tag tnum" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(epDate(x.date)||t("epTitle"))}</a>`).join("")}</div></div>`:""}
+     ${!box&&DESK.matches&&items().length>5?`<div style="margin-top:48px">${eyebrow(t("latest"),"var(--accent)",t("viewAll"),"#/")}<div class="g g3" style="--n:3">${items().slice(5,8).map(i=>card(i)).join("")}</div></div>`:""}
    </div>
    <aside class="rail">${livePanel()}${indexBlock(t("mostRead"),items().slice(0,5))}${adSlot("sb")}</aside>
  </section></div>`;
@@ -1326,9 +1505,9 @@ V.social=function(){
   return head+`<div class="wrap">
     <section>${feedStatus()}
       ${emptyBox(t("feedOff"),t("feedOffD"))}
-      <div class="g g4" style="margin-top:32px" id="socialcards"></div></section>
+      <div class="g fit" style="margin-top:32px" id="socialcards"></div></section>
     <section>${eyebrow(t("videos"),"var(--live)",t("viewAll"),"#/videos")}
-      <div class="g g4">${vidItems().slice(0,4).map(i=>card(i)).join("")}</div></section>
+      ${cardGrid(vidItems().slice(0,perRow()))}</section>
     ${lbHouse()}</div>`;
  }
  if(!wallCount(WALL.f))WALL.f="all";                       /* that network has nothing to show any more */
@@ -1341,7 +1520,7 @@ V.social=function(){
    <section>${feedStatus()}${tabs}
      <div id="wallbox">${wallHTML()}</div></section>
    ${lbHouse()}
-   <section>${eyebrow(t("follow"),"var(--c-magenta)")}<div class="g g4" id="socialcards"></div></section>
+   <section>${eyebrow(t("follow"),"var(--c-magenta)")}<div class="g fit" id="socialcards"></div></section>
  </div>`;
 };
 </script>
@@ -1380,7 +1559,7 @@ V.about=function(){
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(t("about"))}</span></div>
    <h1>${esc(LANG==="ta"?"வண்ணதமிழ் நியூஸ் பற்றி":"About Vannatamil News")}</h1>
    <p class="sub">${esc(LANG==="ta"?"தமிழ் மக்களுக்குத் துல்லியமான, விரைவான, தாக்கம் கொண்ட செய்திகளை வழங்கும் டிஜிட்டல் தளம்.":"A digital platform bringing Tamil readers accurate, fast and consequential news.")}</p></div></div>
- <div class="wrap"><section class="art" style="margin-top:34px"><div class="article"><div class="prose">
+ <div class="wrap"><section class="art" style="margin-top:34px"><div class="article"><div class="prose flow">
    <p>${esc(LANG==="ta"?"வண்ணதமிழ் நியூஸ் என்பது தமிழ் மக்களுக்காக உள்ளூர், மாநில, தேசிய மற்றும் டிஜிட்டல் முன்னுரிமை செய்திகளை வழங்கும், வேகமாக வளர்ந்து வரும் செய்தி மற்றும் ஊடகத் தளம். "+s.company+" நிறுவனம் வழிநடத்தும் இந்தத் தளம், தொழில்நுட்பத்தையும் பத்திரிகையாளர் தன்மையையும் இணைத்து நம்பகமான தகவல்களை வெளிப்படைத்தன்மையுடன் வழங்குகிறது.":"Vannatamil News is a fast-growing Tamil news and media platform covering local, state, national and digital-first stories. Run by "+s.company+", it brings together technology and journalism to deliver information people can rely on.")}</p>
    <p>${esc(LANG==="ta"?"மக்களுக்கு எளிதாகப் புரியும், சமூகத்துடன் இணைந்த, பயன்படும் செய்திகளை வெளியிடுவதன் மூலம் அவர்கள் விழிப்புணர்வுடன் இருக்க உதவுகிறோம். டெல்டா மாவட்டங்களான திருவாரூர், நாகப்பட்டினம், மயிலாடுதுறை, சீர்காழி உள்ளிட்ட பகுதிகளின் உள்ளூர்ச் செய்திகளுக்கு எங்கள் செய்திப் பிரிவு முன்னுரிமை அளிக்கிறது.":"We publish news that is clear, community-rooted and useful, so readers stay informed. Our desk gives priority to ground reporting from the delta — Thiruvarur, Nagapattinam, Mayiladuthurai and Sirkazhi among them.")}</p>
    <blockquote class="pq">${esc(LANG==="ta"?"தகவலுக்கும் மக்களுக்கும் இடையிலான தூரத்தைப் புதுமை, நம்பிக்கை, நேர்மை ஆகியவற்றால் இணைப்பதே எங்கள் நோக்கம்.":"Our aim is to close the distance between information and the people who need it — through invention, trust and honesty.")}</blockquote>
@@ -1429,15 +1608,15 @@ V.contact=function(){
  return `<div class="phead" style="--kc:var(--accent)"><div class="wrap">
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(t("contact"))}</span></div>
    <h1>${esc(t("contact"))}</h1><p class="sub">${esc(LANG==="ta"?"செய்தி, புகார், விளம்பரம் — எந்தத் தேவைக்கும் கீழ்க்கண்ட வழிகளில் எங்களை அணுகலாம்.":"News tips, complaints or advertising — reach the desk any of these ways.")}</p></div></div>
- <div class="wrap"><section class="cols c3">
+ <div class="wrap"><section class="cols c4">
   ${rows.map(([ic,k,v,href])=>`<a href="${href}" ${/^https/.test(href)?'target="_blank" rel="noopener"':""}>
-    <span style="color:var(--accent);display:inline-grid">${ic==="wa"?sv("wa"):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[ic]}</svg>`}</span>
+    <span class="ico">${ic==="wa"?sv("wa"):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[ic]}</svg>`}</span>
     <h3 style="font-size:18px;margin-block:13px 7px">${esc(k)}</h3>
     <p style="color:var(--muted);font-size:15px">${esc(v)}</p></a>`).join("")}
- </section>
- <section style="border-top:1px solid var(--rule);padding-top:26px">
-   <span class="label">${esc(s.company)}</span>
-   <p style="font-family:var(--f-display);font-size:19px;margin-top:10px;max-width:46ch">${esc(LANG==="ta"?s.addressTa:s.address)}</p></section></div>`;
+  <div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO.pin}</svg></span>
+    <h3 style="font-size:18px;margin-block:13px 7px">${esc(s.company)}</h3>
+    <p style="color:var(--muted);font-size:15px">${esc(LANG==="ta"?s.addressTa:s.address)}</p></div>
+ </section></div>`;
 };
 
 const LEGAL_DATE="2026-12-23";                  /* change this when you change the text below */
@@ -1470,7 +1649,7 @@ function legalPage(kind){
  return `<div class="phead" style="--kc:var(--muted)"><div class="wrap">
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(title)}</span></div>
    <h1>${esc(title)}</h1><p class="sub tnum">${esc(t("updated"))} ${esc(fmtDate(new Date(LEGAL_DATE)))}</p></div></div>
- <div class="wrap"><section class="art"><div class="article"><div class="prose">
+ <div class="wrap"><section class="art"><div class="article"><div class="prose flow">
    ${secs.map(([h,b],i)=>`<h2${i===0?' style="margin-top:0"':""}>${esc(h)}</h2><p>${esc(b)}</p>`).join("")}
  </div></div><aside class="rail">${livePanel()}${adSlot("sb")}</aside></section></div>`;
 }
@@ -1488,7 +1667,7 @@ V.search=function(q){
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(t("searchTitle"))}</span></div>
    <h1>${esc(q?"“"+q+"”":t("searchTitle"))}</h1>
    <p class="sub">${hits.length?esc(LANG==="ta"?hits.length+" முடிவுகள்":hits.length+" results"):esc(t("noResultsD"))}</p></div></div>
- <div class="wrap"><section>${hits.length?`<div class="g g3">${hits.map(i=>card(i,{dek:true})).join("")}</div>`:emptyBox(t("noResults"),t("noResultsD"))}</section>
+ <div class="wrap"><section>${hits.length?cardGrid(hits,{dek:true,big:true}):emptyBox(t("noResults"),t("noResultsD"))}</section>
  ${!hits.length?`<section>${eyebrow(t("sections"),"var(--accent)")}<div class="cols c3">
    ${CATS.map(c=>`<a href="#/category/${c.id}"><span class="kicker" style="--kc:${c.c}">${esc(L(c))}</span>
      <p style="color:var(--muted);font-size:14.5px;line-height:1.62">${esc(LANG==="ta"?c.dTa:c.dEn)}</p></a>`).join("")}</div></section>`:""}</div>`;
@@ -1511,7 +1690,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-23";
+const BUILD="2026-12-23.2";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -1824,7 +2003,7 @@ async function loadSiteSettings(){
 }
 </script>
 <style>
-.adm{max-width:1120px;margin-inline:auto;padding-block:34px}
+.adm{padding-block:34px}
 .adm-bar{display:flex;align-items:center;gap:10px 8px;padding-bottom:16px;border-bottom:1px solid var(--ink);margin-bottom:26px;flex-wrap:wrap}
 .adm-bar h1{font-size:clamp(22px,2.6vw,29px);font-weight:700;letter-spacing:-.02em}
 .adm-bar .sp{margin-inline-start:auto}
@@ -1843,6 +2022,12 @@ async function loadSiteSettings(){
 .chk input{width:17px;height:17px;flex-shrink:0;accent-color:var(--accent)}
 .arow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:16px 0;border-bottom:1px solid var(--rule-2);align-items:center}
 .arow:last-child{border-bottom:none}
+@media (min-width:1500px){
+  .arows,.adpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:60px}
+  .arows>.arow:nth-last-child(2):nth-child(odd){border-bottom:none}
+  .adpair{column-gap:30px}
+  .adpair .adprev{aspect-ratio:auto;height:250px}
+}
 .arow h4{font-size:16.5px;font-weight:600;line-height:1.36;margin-bottom:6px}
 .arow .m{font:400 12px/1.5 var(--f-body);color:var(--muted);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-block;font:600 9.5px/1 var(--f-body);letter-spacing:.15em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor}
@@ -2020,7 +2205,7 @@ V.adminList=function(){
     <span>${rows.length} ${esc(t("total"))}</span><span class="sep"></span>
     <span>${live} ${esc(t("published"))}</span><span class="sep"></span>
     <span>${draft} ${esc(t("drafts"))}</span></div>
-  <div>${rows.map(r=>{
+  <div class="arows">${rows.map(r=>{
     const c=CAT(r.category);
     return `<div class="arow">
       <div>
@@ -2065,11 +2250,13 @@ V.adminEdit=function(id){
        <input id="f-placeen" value="${v("place_en")}" placeholder="Thiruvarur"></div>
    </div>
 
-   <div class="fld"><label for="f-tta">${esc(t("headline"))} — தமிழ் *</label>
-     <textarea id="f-tta" style="min-height:70px" required>${v("title_ta")}</textarea></div>
-   <div class="fld"><label for="f-ten">${esc(t("headline"))} — English</label>
-     <textarea id="f-ten" style="min-height:70px">${v("title_en")}</textarea>
-     <span class="hint">${esc(t("enHint"))}</span></div>
+   <div class="two">
+     <div class="fld"><label for="f-tta">${esc(t("headline"))} — தமிழ் *</label>
+       <textarea id="f-tta" style="min-height:90px" required>${v("title_ta")}</textarea></div>
+     <div class="fld"><label for="f-ten">${esc(t("headline"))} — English</label>
+       <textarea id="f-ten" style="min-height:90px">${v("title_en")}</textarea>
+       <span class="hint">${esc(t("enHint"))}</span></div>
+   </div>
 
    <div class="two">
      <div class="fld"><label for="f-dta">${esc(t("standfirst"))} — தமிழ்</label>
@@ -2167,8 +2354,8 @@ V.adminAds=function(){
     <a class="sbtn" href="#/admin">${esc(t("back"))}</a></div>
   ${admNote()}
   <div class="note">${esc(t("adsNote"))}</div>
-  ${adEditor("ad_leaderboard",t("adLbTitle"),t("adLbSize"))}
-  ${adEditor("ad_sidebar",t("adSbTitle"),t("adSbSize"))}
+  <div class="adpair">${adEditor("ad_leaderboard",t("adLbTitle"),t("adLbSize"))}
+  ${adEditor("ad_sidebar",t("adSbTitle"),t("adSbSize"))}</div>
   <div class="abtns" style="border-top:1px solid var(--rule);padding-top:20px">
     <button class="sbtn pri" type="button" data-act="saveads">${esc(t("adSave"))}</button>
     <a class="sbtn" href="#/" target="_blank">${esc(t("viewSite"))}</a></div>
@@ -2208,7 +2395,7 @@ V.adminTeam=function(){
     <div><span class="pill live">${esc(t("roleAdmin"))}</span><span>${esc(t("helpAdmin"))}</span></div>
     <div><span class="pill draft">${esc(t("roleEditor"))}</span><span>${esc(t("helpEditor"))}</span></div>
   </div>
-  <div>${team.map(m=>{
+  <div class="arows">${team.map(m=>{
    const e=(m.email||"").toLowerCase(), has=joined[e]!=null, isMe=e===me, can=canManage(m);
    const pill=m.role==="god"?"god":(m.role==="admin"?"live":"draft");
    let btns="";
@@ -2253,20 +2440,20 @@ V.adminSettings=function(){
   ${admNote()}
   <div class="note">${esc(t("settingsNote"))}</div>
   <form id="setform" novalidate>
-   <div class="two">
+   <div class="trio">
     <div class="fld"><label for="s-ep">${esc(t("epaperUrl"))}</label>
       <input id="s-ep" value="${esc(s.epaper_url||"")}" placeholder="https://…/edition.pdf">
       <span class="hint">${esc(t("epaperHint"))}</span></div>
     <div class="fld"><label for="s-epd">${esc(t("epaperDate"))}</label>
       <input id="s-epd" type="date" value="${/^\d{4}-\d\d-\d\d$/.test(s.epaper_date||"")?s.epaper_date:""}">
       <span class="hint">${esc(t("epDateHint"))}</span></div>
+    <div class="fld"><label for="s-live">${esc(t("pinLive"))}</label>
+      <input id="s-live" value="${esc(s.live_video_id||"")}" placeholder="6g-VZK7zlOY">
+      <span class="hint">${esc(t("pinLiveHint"))}</span></div>
    </div>
    ${back.length?`<div style="margin-bottom:22px"><span class="label">${esc(t("epBack"))} · ${back.length}</span><div style="max-height:392px;overflow-y:auto">${back.map(x=>`<div class="arow" style="padding:10px 0">
       <a href="${esc(x.url)}" target="_blank" rel="noopener" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="font-weight:600">${esc(epDate(x.date)||"—")}</b> <span style="color:var(--faint);font-size:13px">${esc(x.url)}</span></a>
       <div class="abtns"><button class="sbtn danger" type="button" data-act="epdel" data-k="${esc(x.url)}">${esc(t("remove"))}</button></div></div>`).join("")}</div></div>`:""}
-   <div class="fld"><label for="s-live">${esc(t("pinLive"))}</label>
-     <input id="s-live" value="${esc(s.live_video_id||"")}" placeholder="6g-VZK7zlOY">
-     <span class="hint">${esc(t("pinLiveHint"))}</span></div>
    <div class="abtns" style="border-top:1px solid var(--rule);padding-top:20px">
      <button class="sbtn pri" type="button" data-act="savesettings">${esc(t("save"))}</button>
      <a class="sbtn" href="#/admin">${esc(t("cancel"))}</a></div>
@@ -2825,7 +3012,7 @@ async function doSignOut(){
 .stab.on{color:var(--ink)}
 .stab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--sc,var(--accent))}
 .stab .ct{font-variant-numeric:tabular-nums;color:var(--muted);font-size:10.5px}
-.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gut)}
+.wall{display:grid;grid-template-columns:repeat(var(--wn,4),minmax(0,1fr));gap:var(--gut)}
 .stile{display:flex;flex-direction:column;min-width:0}
 /* only videos on the wall: show their pictures whole. Mixed with photos from the other networks, all are square. */
 .wall:not(:has([data-src="facebook"],[data-src="instagram"])) .fig.sq{aspect-ratio:16/9}
@@ -2844,6 +3031,9 @@ async function doSignOut(){
 @media (max-width:1140px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:540px){.wall{grid-template-columns:minmax(0,1fr)}.stab{padding:11px 13px}}
+.ico{color:var(--accent);display:grid;justify-content:start}
+.ico svg{width:22px;height:22px}
+.ico svg:not([fill]){fill:currentColor}
 .thrbar svg,.chat-b svg{width:17px;height:17px;fill:currentColor}
 html[lang="ta"] :is(.label,.kicker,.fld label,.pill,.sbtn,.stab,.eyebrow .more,.crumb,.adtag,
   .lvtop span,.lvpanel .ln,.strip-l span,.strip-i b,.btn,.ad .l,.foot h4,.dsec,.livebtn,.fab a,
@@ -2948,7 +3138,7 @@ const WALL={f:"all",n:24};
 const wallCount=k=>k==="all"?SOCIAL.posts.length:SOCIAL.posts.filter(p=>p.source===k).length;
 function wallHTML(){
  const list=SOCIAL.posts.filter(p=>WALL.f==="all"||p.source===WALL.f);
- const shown=list.slice(0,WALL.n);
+ const shown=list.slice(0,fillRows(list,WALL.n,perRow()));
  return `<div class="wall" id="wall">${shown.map(sTile).join("")}</div>`+
   (list.length>shown.length?moreBtn("wall",shown.length,list.length):"");
 }
@@ -2971,7 +3161,7 @@ function followCards(){
   s.whatsapp&&["wa","WhatsApp",LANG==="ta"?"உடனடி அப்டேட்கள்":"Instant updates","https://wa.me/"+s.whatsapp],
   s.telegram&&["tg","Telegram",LANG==="ta"?"சேனலில் இணையுங்கள்":"Join the channel","https://t.me/"+s.telegram]
  ].filter(Boolean).map(([ic,n,d,href])=>`<a href="${href}" target="_blank" rel="noopener" style="border-top:1px solid var(--ink);padding-top:16px">
-   <span style="color:var(--accent);display:inline-grid">${sv(ic)}</span>
+   <span class="ico">${sv(ic)}</span>
    <h3 style="font-size:18px;margin-block:12px 6px">${esc(n)}</h3>
    <p style="color:var(--muted);font-size:14px;line-height:1.6">${esc(d)}</p></a>`).join("");
 }
@@ -3026,20 +3216,36 @@ function paintChrome(){
   `<div><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">${ICO.pin}</svg><span>${esc(LANG==="ta"?s.addressTa:s.address)}</span></div>`;
  $("#f-copy").textContent=`© ${new Date().getFullYear()} ${s.name} · ${s.company}`;
  $("#f-pp").textContent=t("privacy"); $("#f-tos").textContent=t("terms"); $("#f-adm").textContent=t("admin");
- $("#fab").innerHTML=(s.whatsapp?`<a class="wa" href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener">${sv("wa")}<span>${esc(t("joinWa"))}</span></a>`:"")+
-  (s.telegram?`<a class="tg" href="https://t.me/${s.telegram}" target="_blank" rel="noopener">${sv("tg")}<span>${esc(t("joinTg"))}</span></a>`:"");
+ $("#fab").innerHTML=(s.whatsapp?`<a class="wa" href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener" aria-label="${esc(t("joinWa"))}" title="${esc(t("joinWa"))}">${sv("wa")}<span>${esc(t("joinWa"))}</span></a>`:"")+
+  (s.telegram?`<a class="tg" href="https://t.me/${s.telegram}" target="_blank" rel="noopener" aria-label="${esc(t("joinTg"))}" title="${esc(t("joinTg"))}">${sv("tg")}<span>${esc(t("joinTg"))}</span></a>`:"");
 }
 
 /* keep the section nav on exactly one line, whatever the font metrics turn out to be */
+/* A word longer than its column would be cut in two: its headline gets slightly smaller letters instead, and so do the
+   others in the same list, so that they still match. Runs whenever something in the page area changes, so "show more" and news that arrives later are covered too. */
+function fitWords(){
+ const v=$("#view"), hs=Array.from(v.querySelectorAll("h1,h2,h3,h4"));
+ hs.forEach(h=>{if(h.dataset.fs!=null){h.style.fontSize=h.dataset.fs;h.removeAttribute("data-fs")}});
+ v.classList.add("asis");
+ const fit=hs.map(h=>h.scrollWidth>h.clientWidth?h.clientWidth/h.scrollWidth:1);
+ v.classList.remove("asis");
+ const least=new Map(), list=h=>h.closest(".feed,.picks,.index,.slist,.gal,.g")||h;
+ hs.forEach((h,i)=>{if(h.clientWidth)least.set(list(h),Math.min(least.get(list(h))||1,fit[i]))});
+ hs.forEach((h,i)=>{ const n=Math.min(Math.max(.88,least.get(list(h))||1),Math.max(.7,fit[i])); if(n===1||!h.clientWidth)return;
+  const px=parseFloat(getComputedStyle(h).fontSize); h.dataset.fs=h.style.fontSize; h.style.fontSize=(px*n-.2).toFixed(1)+"px" });
+}
 function fitNav(){
  const n=$("#nav"); if(!n||!n.children.length)return;
  const cs=getComputedStyle(n);
  const avail=n.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);
  if(avail<=0)return;
  const used=()=>Array.prototype.reduce.call(n.children,(a,el)=>a+el.getBoundingClientRect().width,0);
- let fs=16,guard=0;
- n.style.setProperty("--navfs",fs+"px");
- while(used()>avail-2&&fs>12&&guard++<24){fs-=.5;n.style.setProperty("--navfs",fs+"px")}
+ /* larger letters where there is room for them; where there is not, smaller gaps before letters get too small to read */
+ for(const [gap,least] of [[.78,14],[.45,11]]){
+  let fs=Math.max(16,Math.min(18,Math.floor(avail/82*2)/2)); n.style.setProperty("--navp",gap); n.style.setProperty("--navfs",fs+"px");
+  while(used()>avail-1&&fs>least){fs-=.5;n.style.setProperty("--navfs",fs+"px")}
+  if(used()<=avail-1)break;
+ }
 }
 
 /* ═══════════ ROUTER ═══════════ */
@@ -3365,9 +3571,11 @@ function boot(){
  paintChrome(); route();
 
  addEventListener("hashchange",route);
- let nt; addEventListener("resize",()=>{clearTimeout(nt);nt=setTimeout(fitNav,120)},{passive:true});
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitNav();settleScroll()}).catch(()=>{});
+ let nt; addEventListener("resize",()=>{clearTimeout(nt);nt=setTimeout(()=>{fitNav();fitWords()},120)},{passive:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitNav();fitWords();settleScroll()}).catch(()=>{});
  setTimeout(fitNav,400);
+ new MutationObserver(fitWords).observe($("#view"),{childList:true,subtree:true}); fitWords();
+ [DESK,TRIO,...ROOM].forEach(m=>m.addEventListener("change",repaint));   /* a wider or narrower window: more or fewer stories in a row */
  addEventListener("scroll",updateProgress,{passive:true});
  addEventListener("resize",updateProgress,{passive:true});
  $("#hamb").addEventListener("click",openDrawer);
