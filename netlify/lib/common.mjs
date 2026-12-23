@@ -141,8 +141,8 @@ export async function graph(e, method, path, params, ms) {
      · the key of a "system user" of the business that owns the Page. It belongs to no person, so it outlives
        passwords and staff. It is only used to ask for the Page's own token, and that one does all the work.
      · the Page's own token.
-   A key that ends within three days was made for trying things out, and is refused. One that ends later is
-   used, and the newsroom shows the date from the first day on: .until */
+   Where the key has an end, the newsroom shows the date from the first day on: .until. One that ends within
+   three days was made for trying things out: .short, and connect.mjs refuses it. */
 const PAGES = new Map();
 const no = (code, msg) => Object.assign(new Error(msg), { code });
 export async function pageOf(e) {
@@ -161,13 +161,14 @@ export async function pageOf(e) {
     if (!me) throw no("notpage", "FB_TOKEN may not act for the Page (it sees " + pages.length + ")");
     own = me.access_token;
   }
-  /* what Meta knows about the key: its end (seconds since 1970, or 0 for never) and what it may do.
-     No answer is no reason to stop. */
+  /* What Meta knows about the key: what it may do, and when it ends. No answer is no reason to stop.
+     Two dates count, in seconds since 1970, 0 for never: the end of the key itself and, where a person said yes
+     in Facebook's window, the day about 90 days on until which Meta takes their word for it. */
   const about = await graph(e, "GET", "/debug_token", { input_token: tok }, 5000).then(j => j.data || {}, () => ({}));
-  const end = 1000 * (about.expires_at || 0), may = Array.isArray(about.scopes) && about.scopes.length ? about.scopes : null;
-  if (end && end - Date.now() < 3 * 864e5) throw no("expires", "FB_TOKEN is only a temporary one");
+  const stops = 1000 * (about.expires_at || 0), end = Math.min(stops || Infinity, 1000 * (about.data_access_expires_at || 0) || Infinity);
+  const may = Array.isArray(about.scopes) && about.scopes.length ? about.scopes : null, short = !!stops && stops - Date.now() < 3 * 864e5;
   const ig = me.instagram_business_account;
-  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end ? new Date(end).toISOString() : null, may };
+  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end < Infinity ? new Date(end).toISOString() : null, short, may };
   Object.defineProperty(page, "token", { value: own });       /* hidden: it can't slip into a log line or an answer */
   PAGES.set(tok, { at: Date.now(), page });
   return page;

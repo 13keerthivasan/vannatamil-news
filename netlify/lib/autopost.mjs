@@ -13,14 +13,14 @@ const key = (n, id) => "v/" + n + "/" + id;
    token, permission, limit, account: nothing will get through, so stop. video, network: only this one. */
 export function reason(err) {
   const c = err && err.code;
-  if (["notoken", "notpage", "noaccount", "expires", "permission", "network"].includes(c)) return c;
+  if (["notoken", "notpage", "noaccount", "permission", "network"].includes(c)) return c;
   if (c === 190 || c === 102 || c === 463 || c === 467) return "token";
   if (c === 3 || c === 10 || (c >= 200 && c <= 299)) return "permission";
   if (c === 4 || c === 17 || c === 32 || c === 613 || (c === 9 && err.sub === 2207042)) return "limit";
   if (c === 368) return "blocked";
   return c === 1 || c === 2 || /^http5/.test(c) ? "network" : "video";
 }
-const STOP = ["notoken", "notpage", "noaccount", "expires", "token", "permission", "limit", "blocked"];
+const STOP = ["notoken", "notpage", "noaccount", "token", "permission", "limit", "blocked"];
 
 /* the sharpest thumbnail YouTube has: not every video has the large one */
 async function thumbnail(id) {
