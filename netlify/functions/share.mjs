@@ -9,9 +9,8 @@
    own headline and photo, then sends the reader straight on to the story.
    ──────────────────────────────────────────────────────────────────── */
 
-/* the same two values as CONFIG.supabase in public/index.html — both are public */
-const SB_URL = "https://ywqsubzpwccqtlnemizv.supabase.co";
-const SB_KEY = "sb_publishable_PyONGlwFCjcpLhHXPr4P4A_xTo-gFBS";
+import { SUPABASE } from "../lib/common.mjs";
+
 const SITE = "Vannatamil News";
 const ABOUT = "வண்ணதமிழ் நியூஸ் — தமிழ்நாடு, மாவட்டம், வணிகம், தொழில்நுட்பம், விளையாட்டு, சினிமா செய்திகள்.";
 
@@ -19,9 +18,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
   c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function story(slug) {
-  const res = await fetch(SB_URL + "/rest/v1/articles?select=title_ta,title_en,dek_ta,dek_en,hero_url,video_id"
+  const res = await fetch(SUPABASE.url + "/rest/v1/articles?select=title_ta,title_en,dek_ta,dek_en,hero_url,video_id"
     + "&status=eq.published&limit=1&slug=eq." + encodeURIComponent(slug),
-    { headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(5000) });
+    { headers: { apikey: SUPABASE.key }, signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return (await res.json())[0] || null;
 }
