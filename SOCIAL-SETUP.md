@@ -6,10 +6,15 @@ Deploy the connector file and your **YouTube videos appear with no setup at all*
 Your channel ID (`UCB1g5SCLVSOKUzPVVkuXOQA`) is built in, and without a key the
 connector reads YouTube's public channel feed. That gives the latest 15 uploads.
 
+**Add the free YouTube key first (part 3, five minutes).** Since mid-December 2026 that
+public feed often answers "503, unavailable", for every channel on YouTube. The site copes:
+it tries two addresses several times and keeps the last good videos. But a new video can
+arrive late. With a key it uses YouTube's official API instead.
+
 | You add | You get |
 |---|---|
 | nothing | latest 15 YouTube videos |
-| `YT_API_KEY` | **every** video you have ever uploaded (up to 200, raise with `YT_MAX`) |
+| `YT_API_KEY` | **every** video you have ever uploaded (up to 200, raise with `YT_MAX`), without gaps |
 | `FB_TOKEN` | your Facebook and Instagram posts as well |
 | `AUTOPOST` | new YouTube videos posted to Facebook and Instagram by themselves (part 7) |
 
@@ -49,7 +54,7 @@ Set these in your host's dashboard, **not** in the repo.
 
 | Variable | Value | Required |
 |---|---|---|
-| `YT_API_KEY` | YouTube Data API v3 key — optional, unlocks the full back catalogue | no |
+| `YT_API_KEY` | YouTube Data API v3 key (part 3) | recommended |
 | `YT_CHANNEL_ID` | already set to your channel | no |
 | `FB_TOKEN` | long-lived **Page** token (part 4) | for Facebook and Instagram |
 | `AUTOPOST` | `facebook,instagram` — post new videos there (part 7) | no |
@@ -71,10 +76,12 @@ Set these in your host's dashboard, **not** in the repo.
 3. Credentials → Create credentials → API key
 4. Restrict it: **HTTP referrers** won't work here because the call is
    server-side — restrict by **API** (YouTube Data API v3 only) instead
+5. Netlify → **Project configuration → Environment variables** → `YT_API_KEY` = the key,
+   then **Deploys → Trigger deploy**
 
 With a key, the connector walks your whole uploads playlist 50 videos at a
 time. Each page costs 1 quota unit, so 200 videos is 4 units per refresh — about
-400 a day at a 15-minute refresh, against a free allowance of 10,000. Deleted and
+500 a day, automatic posting included, against a free allowance of 10,000. Deleted and
 private uploads are skipped automatically.
 
 ---
@@ -196,6 +203,8 @@ A link in an Instagram caption cannot be tapped, so put the channel's address in
 
 ### Switch it on
 
+0. Add the YouTube key (part 3) if you have not. Without it, new videos are noticed late
+   whenever YouTube's public feed is down.
 1. Make the Page token as in part 4, **with the two posting permissions**.
 2. Netlify → **Project configuration → Environment variables → Add a variable**, twice:
    - `FB_TOKEN` = the Page token (tick *Contains secret values*)
@@ -241,7 +250,8 @@ This was designed around the failure you already hit.
 | What happens | What visitors see |
 |---|---|
 | The Facebook token dies | YouTube posts still show, and the older Facebook and Instagram posts saved in Supabase. |
-| A network fails for a minute | Its last good posts, and another try a minute later. |
+| A network fails, for a minute or for hours | Its last good posts, kept in Netlify's own store, and another try every minute. |
+| The YouTube key stops working | The latest 15 videos from the public feed, plus the older ones it had. `?debug=1` says why. |
 | All three fail | The posts saved in Supabase, or a clean "follow us" panel. **Never** a raw API error. |
 | Connector not deployed yet | Same follow panel. The site works normally. |
 | Endpoint slow or down | Last CDN-cached copy serves for up to 24 hours. |

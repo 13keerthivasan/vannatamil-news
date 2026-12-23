@@ -55,7 +55,7 @@ then **Deploys → Trigger deploy** so the function picks them up:
 
 | Variable | What for |
 |---|---|
-| `YT_API_KEY` | every video you've uploaded, not just the latest 15 |
+| `YT_API_KEY` | do this first, it is free: every video you've uploaded, and no gaps when YouTube's public feed is down |
 | `FB_TOKEN` | Facebook Page token — shows your Facebook **and** Instagram posts |
 | `AUTOPOST` | `facebook,instagram` — new YouTube videos are posted there by themselves |
 
