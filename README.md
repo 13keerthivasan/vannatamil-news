@@ -12,7 +12,7 @@ vannatamil-news/
 │   ├── functions/
 │   │   ├── feed.mjs             pulls your YouTube / Instagram / Facebook posts
 │   │   ├── share.mjs            gives each story its own headline and photo when shared
-│   │   ├── connect.mjs          keeps the Facebook and Instagram token the owner enters in the newsroom
+│   │   ├── connect.mjs          the button "Connect with Facebook": checks the owner, keeps the Page's key
 │   │   ├── autopost.mjs         timer: posts new YouTube videos to Facebook and Instagram
 │   │   └── autopost-status.mjs  tells the newsroom's Settings page how that is going
 │   └── lib/                     code the functions share
@@ -66,8 +66,9 @@ variable** → `YT_API_KEY`, then **Deploys → Trigger deploy**. It is free and
 uploaded, without gaps when YouTube's public feed is down. How to get it: `SOCIAL-SETUP.md`, part 3.
 
 **Facebook and Instagram:** nothing to do in Netlify. The newsroom's owner signs in on the website and
-opens **Settings → Facebook and Instagram**. The four steps stand there, in Tamil and English. After that
-the posts from both appear on the site, and new YouTube videos are posted there by themselves.
+opens **Settings → Facebook and Instagram** and presses **Connect with Facebook**. What Meta wants the first
+time stands beside the button, in Tamil and English. After that the posts from both appear on the site, and
+new YouTube videos are posted there by themselves.
 
 ## Admin
 
