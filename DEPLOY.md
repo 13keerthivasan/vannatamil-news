@@ -12,14 +12,15 @@ Everything needed to go live. About 15 minutes.
 | `netlify/functions/feed.mjs` | Netlify functions | pulls YouTube / Facebook / Instagram |
 | `netlify/functions/share.mjs` | Netlify functions | headline and photo for shared stories |
 | `netlify/functions/autopost*.mjs` | Netlify functions | posts new YouTube videos to Facebook and Instagram, once you switch it on |
+| `supabase/newsroom.sql` | Supabase → SQL Editor, only in a new project | the newsroom database with all its rules |
 | `supabase/save-netlify-feed.sql` | Supabase → SQL Editor, once | saves those posts in the database |
 | `supabase/functions/team/index.ts` | Supabase → Edge Functions → `team` | adds people and resets passwords from the Team page |
 | `SOCIAL-SETUP.md` | — | tokens for the three networks |
 
-The newsroom database is already built and waiting:
+The newsroom database is already built, in the organisation **vannatamil Org**:
 
-**Dashboard** → https://supabase.com/dashboard/project/lzqworlvhufxjzucpzzz
-**Project URL** → `https://lzqworlvhufxjzucpzzz.supabase.co`
+**Dashboard** → https://supabase.com/dashboard/project/ywqsubzpwccqtlnemizv
+**Project URL** → `https://ywqsubzpwccqtlnemizv.supabase.co`
 
 The URL and publishable key are already filled into `index.html`. Nothing to configure.
 
@@ -93,8 +94,8 @@ themselves: part 7 there.
 `index.html` already points at `/api/feed`. Skip the connector entirely and the
 site still works — the wall shows saved posts, or follow cards if there are none.
 
-To keep every post for good, run `supabase/save-netlify-feed.sql` once in the
-Supabase SQL Editor (steps in `README.md`).
+Every post is also kept for good in the database, by the timer that
+`supabase/save-netlify-feed.sql` set up there.
 
 ---
 
@@ -106,13 +107,13 @@ inside Postgres:
 
 | Who | Can do |
 |---|---|
-| Any visitor | read published articles, read settings. Nothing else. |
+| Any visitor | read published articles, saved social posts and settings. Nothing else. |
 | Signed-in staff | read drafts, create, edit, delete, upload images |
 | Anyone not on the allow-list | cannot even create an account |
 
-I verified these rather than assuming them: as an anonymous user the database
-returned only the published row and hid the draft, and an anonymous insert was
-rejected with *"new row violates row-level security policy"*.
+These rules were tested, not assumed: a visitor gets the published row but not the
+draft, and cannot write, see the team list or make an account; an editor cannot
+change anybody's role, including their own.
 
 **Never put the `service_role` key in `index.html`.** It bypasses every rule
 above. It belongs only in server-side environment variables.
