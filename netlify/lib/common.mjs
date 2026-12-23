@@ -20,12 +20,17 @@ export const cut = (s, n) => Array.from(String(s || "")).slice(0, n).join("");
 /* Public Atom feed of a channel: no key, no quota, nothing to expire. Latest 15 uploads, newest first. */
 export async function youtubeRss(ch) {
   const url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + encodeURIComponent(ch);
-  /* this public feed fails now and then for a second: ask twice before giving up */
-  let res = await get(url, 4000).catch(() => null);
-  if (!res || !res.ok) {
-    await new Promise(r => setTimeout(r, 400));
-    res = await get(url, 4000);
+  /* this public feed answers "503, unavailable" now and then for a second or two: ask up to three times,
+     but stay well inside the ten seconds a function may take */
+  const began = Date.now();
+  let res = null;
+  for (const pause of [0, 500, 1800]) {
+    if (Date.now() + pause - began > 5000) break;
+    if (pause) await new Promise(r => setTimeout(r, pause));
+    res = await get(url, 4000).catch(() => null);
+    if (res && res.ok) break;
   }
+  if (!res) throw new Error("the channel feed did not answer");
   if (!res.ok) throw new Error("channel feed returned HTTP " + res.status);
   const xml = await res.text();
   const one = (block, re) => { const m = block.match(re); return m ? m[1] : ""; };
