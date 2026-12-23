@@ -16,8 +16,9 @@
 
    ENVIRONMENT VARIABLES
      YT_CHANNEL_ID    already defaults to your channel — nothing to set
-     YT_API_KEY       optional. Without it the public channel feed is used
-                      (latest 15 uploads). With it, your entire back catalogue.
+     YT_API_KEY       recommended. With it the videos come from YouTube's official API: your
+                      entire back catalogue, and it keeps working when YouTube's public list,
+                      which is used without a key (latest 15 uploads), is down.
      FB_TOKEN         long-lived PAGE token (not a user token)
      FB_PAGE_ID       optional — found from the token
      IG_USER_ID       optional — found from the token, if Instagram is linked to the Page
@@ -31,7 +32,8 @@
      ALLOWED_ORIGIN   optional — default *, set to https://vannatamil.news to lock down
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { env, scrub, get, cut, youtubeRss, videosIn, pageOf, CHANNEL } from "../lib/common.mjs";
+import { env, scrub, get, youtube, videosIn, pageOf } from "../lib/common.mjs";
+import { remember, recall } from "../lib/keep.mjs";
 
 /* numeric env that respects 0 — `Number(x) || d` would turn a deliberate 0 back into d */
 function num(e, k, d) {
@@ -50,57 +52,6 @@ async function getJSON(url) {
     throw new Error(scrub(m));
   }
   return j || {};
-}
-
-/* ── YouTube ──────────────────────────────────────────────────────────────
-   Two paths, both giving the whole channel:
-
-   1. With an API key — walks the uploads playlist page by page and returns
-      every upload, up to YT_MAX. A channel's uploads playlist id is always
-      its channel id with UC swapped for UU, so no lookup call is needed, and
-      playlistItems costs 1 quota unit per page of 50 against a 10,000 daily
-      allowance. Three hundred videos is six units.
-
-   2. With no key at all — falls back to the channel's public Atom feed. No
-      credentials, nothing that can expire, but only the latest 15 uploads.
-      Enough to go live today; add a key when you want the back catalogue. */
-async function youtube(e, limit) {
-  const ch  = env(e, "YT_CHANNEL_ID", CHANNEL);
-  const key = env(e, "YT_API_KEY");
-  if (!ch) throw new Error("YT_CHANNEL_ID not set");
-  if (!key) return youtubeRss(ch);
-
-  const playlist = "UU" + String(ch).replace(/^UC/, "");
-  const max = Math.max(limit, num(e, "YT_MAX", 200));
-  const out = [];
-  let page = "", guard = 0;
-
-  while (out.length < max && guard++ < 20) {
-    const u = "https://www.googleapis.com/youtube/v3/playlistItems"
-      + "?part=snippet&maxResults=50"
-      + "&playlistId=" + encodeURIComponent(playlist)
-      + "&key=" + encodeURIComponent(key)
-      + (page ? "&pageToken=" + encodeURIComponent(page) : "");
-    const j = await getJSON(u);
-    for (const it of (j.items || [])) {
-      const s = it.snippet || {}, t = s.thumbnails || {};
-      const vid = (s.resourceId && s.resourceId.videoId) || "";
-      if (!vid) continue;
-      /* removed uploads linger in the playlist as placeholders */
-      if (s.title === "Deleted video" || s.title === "Private video") continue;
-      out.push({
-        id: "yt_" + vid, source: "youtube", type: "video", videoId: vid,
-        url: "https://www.youtube.com/watch?v=" + vid,
-        image: (t.maxres || t.standard || t.high || t.medium || t.default || {}).url || "",
-        title: s.title || "", text: cut(s.description, 300),
-        published: s.publishedAt || null
-      });
-    }
-    page = j.nextPageToken || "";
-    if (!page) break;
-  }
-  if (!out.length) throw new Error("no uploads returned — check YT_CHANNEL_ID");
-  return out.slice(0, max);
 }
 
 /* ── Facebook Page posts ─────────────────────────────────────────────────
@@ -189,8 +140,8 @@ async function instagram(e, limit, gv) {
    Each network is fetched independently. One dead token never takes the
    others down, and the site still gets everything that did work.
 
-   A network that fails for a moment is answered with its last good posts, and
-   that answer is kept for a minute only — not for the full cache time.      */
+   A network that fails is answered with its last good posts, from this function's
+   memory or from Netlify's store, and asked again after a minute.            */
 let MEM = { at: 0, ttl: 0, shaky: false, body: null };
 const GOOD = {};                     /* last good posts from each network */
 const RETRY_SECONDS = 60;
@@ -204,27 +155,33 @@ async function buildFeed(e) {
 
   const names = ["youtube", "facebook", "instagram"];
   const settled = await Promise.allSettled([
-    youtube(e, limit), facebook(e, limit, gv), instagram(e, limit, gv)
+    youtube(e, Math.max(limit, num(e, "YT_MAX", 200))), facebook(e, limit, gv), instagram(e, limit, gv)
   ]);
 
-  const sources = {}, posts = [], seen = new Set();
+  const sources = {}, posts = [], seen = new Set(), lists = [];
   let shaky = false;                       /* something that should work did not, just now */
-  settled.forEach((r, i) => {
+  await Promise.all(settled.map(async (r, i) => {
     const n = names[i];
-    let list = null, error = "";
-    if (r.status === "fulfilled") list = GOOD[n] = r.value;
-    else {
+    let list = null, error = "", warn = "";
+    if (r.status === "fulfilled") {
+      list = r.value; warn = list.warn || "";
+      if (!warn) { GOOD[n] = list; await remember(n, list); }
+      else { shaky = true; list = list.concat(GOOD[n] || await recall(n) || []); }      /* the latest 15, then what we had */
+    } else {
       error = scrub(r.reason && r.reason.message || r.reason);
-      if (!/ not set$/.test(error)) { shaky = true; list = GOOD[n] || null; }
+      if (!/ not set$/.test(error)) { shaky = true; list = GOOD[n] || await recall(n); }
     }
-    if (!list) { sources[n] = { ok: false, error }; return; }
+    lists[i] = { n, list, error, warn };
+  }));
+  for (const { n, list, error, warn } of lists) {
+    if (!list) { sources[n] = { ok: false, error }; continue; }
     let kept = 0;
     for (const p of list) {
       if (seen.has(p.id)) continue;        /* same item returned twice across pages */
       seen.add(p.id); posts.push(p); kept++;
     }
-    sources[n] = error ? { ok: true, count: kept, stale: true, error } : { ok: true, count: kept };
-  });
+    sources[n] = { ok: true, count: kept, ...(error ? { stale: true, error } : warn ? { stale: true, error: warn } : {}) };
+  }
 
   posts.sort((a, b) => new Date(b.published || 0) - new Date(a.published || 0));
   /* share: tells the page that /s/<story> links work here (netlify/functions/share.mjs) */
@@ -241,9 +198,9 @@ async function handleRequest(request, e) {
   };
   if (request && request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   try {
-    const { ttl, shaky, body } = await buildFeed(e), s = Math.round(ttl / 1000);
-    /* a full answer may be served stale while a new one is fetched; a shaky one may not */
-    if (!shaky) headers["cache-control"] = "public, max-age=" + Math.min(60, s) + ", s-maxage=" + s + ", stale-while-revalidate=86400";
+    const { ttl, body } = await buildFeed(e), s = Math.round(ttl / 1000);
+    /* an answer with posts may be served once more while a new one is fetched, so nobody waits; an empty one may not */
+    if (body.ok) headers["cache-control"] = "public, max-age=" + Math.min(60, s) + ", s-maxage=" + s + ", stale-while-revalidate=86400";
     return new Response(JSON.stringify(body), { status: 200, headers });
   } catch (err) {
     /* always 200 with ok:false — the website falls back cleanly and visitors

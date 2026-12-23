@@ -15,9 +15,10 @@
    ──────────────────────────────────────────────────────────────────────────── */
 import { getStore } from "@netlify/blobs";
 import { autopost } from "../lib/autopost.mjs";
+import { recall } from "../lib/keep.mjs";
 
 export default async () => {
-  const r = await autopost(process.env, getStore({ name: "autopost", consistency: "strong" }));
+  const r = await autopost(process.env, getStore({ name: "autopost", consistency: "strong" }), { saved: () => recall("youtube") });
   console.log("autopost:", JSON.stringify(r));
 };
 export const config = { schedule: "4,19,34,49 * * * *" };
