@@ -116,8 +116,8 @@ export function videosIn(s) {
   return [...new Set([...t.matchAll(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s"']*?&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/g)].map(m => m[1]))];
 }
 
-/* One request to Facebook's Graph API. The token travels in the request body or a header, never in the
-   address. An error carries Meta's own code, so the caller can tell a dead token from a busy server. */
+/* One request to Facebook's Graph API. The token travels in the request body or a header, not in the address
+   (one exception: /debug_token below, where Meta wants it so). An error carries Meta's own code, so the caller can tell a dead token from a busy server. */
 export async function graph(e, method, path, params, ms) {
   const url = new URL("https://graph.facebook.com/" + env(e, "GRAPH_VERSION", "v23.0") + path);
   const init = { method, headers: { authorization: "Bearer " + env(e, "FB_TOKEN", "") }, signal: AbortSignal.timeout(ms || 9000) };
@@ -134,22 +134,37 @@ export async function graph(e, method, path, params, ms) {
   return j;
 }
 
-/* The Page that FB_TOKEN belongs to, and the Instagram account linked to it. A Page token knows both,
-   so nobody has to look up an id. A personal token is refused: it would show a private profile. */
+/* The Page that FB_TOKEN works for, and the Instagram account linked to it, so that nobody has to look up an id.
+   FB_TOKEN is one of these two:
+     · the key of a "system user" of the business that owns the Page. It belongs to no person, so it outlives
+       passwords and staff. It is only used to ask for the Page's own token, and that one does all the work.
+     · the Page's own token.
+   A key that ends within three days was made for trying things out, and is refused. One that ends later is
+   used, and the newsroom shows the date from the first day on: .until */
 const PAGES = new Map();
+const no = (code, msg) => Object.assign(new Error(msg), { code });
 export async function pageOf(e) {
   const tok = env(e, "FB_TOKEN");
-  if (!tok) throw Object.assign(new Error("FB_TOKEN not set"), { code: "notoken" });
+  if (!tok) throw no("notoken", "FB_TOKEN not set");
   const known = PAGES.get(tok);
   if (known && Date.now() - known.at < 3600e3) return known.page;
-  let me;
-  try { me = await graph(e, "GET", "/me", { fields: "id,name,category,instagram_business_account{id,username}" }); }
+  const linked = "instagram_business_account{id,username}";
+  let me, own = tok;
+  try { me = await graph(e, "GET", "/me", { fields: "id,name,category," + linked }); }
   catch (err) {
-    if (err.code === 100) throw Object.assign(new Error("FB_TOKEN is a personal token, not a Page token"), { code: "notpage" });
-    throw err;
+    if (err.code !== 100) throw err;                          /* 100: this is somebody, not a Page */
+    const all = (await graph(e, "GET", "/me/accounts", { fields: "id,name,access_token," + linked, limit: 100 })).data || [];
+    const id = env(e, "FB_PAGE_ID"), may = all.filter(p => p.access_token);
+    me = id ? may.find(p => p.id === id) : may.length === 1 ? may[0] : may.find(p => /vanna\s*tamil/i.test(p.name));
+    if (!me) throw no("notpage", "FB_TOKEN may not act for the Page (it sees " + may.length + ")");
+    own = me.access_token;
   }
+  /* seconds since 1970, or 0 for never. No answer is no reason to stop. */
+  const end = 1000 * (await graph(e, "GET", "/debug_token", { input_token: tok }, 5000).then(j => (j.data || {}).expires_at, () => 0) || 0);
+  if (end && end - Date.now() < 3 * 864e5) throw no("expires", "FB_TOKEN is only a temporary one");
   const ig = me.instagram_business_account;
-  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null };
+  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end ? new Date(end).toISOString() : null };
+  Object.defineProperty(page, "token", { value: own });       /* hidden: it can't slip into a log line or an answer */
   PAGES.set(tok, { at: Date.now(), page });
   return page;
 }

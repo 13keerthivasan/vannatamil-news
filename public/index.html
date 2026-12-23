@@ -1690,7 +1690,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-23.2";
+const BUILD="2026-12-23.3";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -1704,6 +1704,22 @@ function timedFetch(u,o,ms){
  })();
  return Promise.race([work,late]).finally(()=>clearTimeout(k));
 }
+const DB_SAYS={
+ "Only admins can add people.":"நிர்வாகிகள் மட்டுமே நபர்களைச் சேர்க்க முடியும்.",
+ "Role must be admin or editor.":"பொறுப்பு நிர்வாகி அல்லது ஆசிரியராக இருக்க வேண்டும்.",
+ "That email address is not valid.":"இந்த மின்னஞ்சல் முகவரி சரியானதல்ல.",
+ "This person is already on the team.":"இவர் ஏற்கனவே குழுவில் உள்ளார்.",
+ "Not on the team.":"இவர் குழுவில் இல்லை.",
+ "You do not have permission to change this person's role.":"இவரது பொறுப்பை மாற்ற உங்களுக்கு அனுமதி இல்லை.",
+ "You do not have permission to remove this person.":"இவரை நீக்க உங்களுக்கு அனுமதி இல்லை.",
+ "You do not have permission to reset this person's password.":"இவரது கடவுச்சொல்லை மாற்ற உங்களுக்கு அனுமதி இல்லை.",
+ "Only the god admin can hand over this role.":"முதன்மை நிர்வாகி மட்டுமே இந்தப் பொறுப்பை ஒப்படைக்க முடியும்.",
+ "You already hold this role.":"இந்தப் பொறுப்பு ஏற்கனவே உங்களிடம் உள்ளது.",
+ "They must sign in once before they can receive this role.":"இந்தப் பொறுப்பைப் பெறும் முன் அவர் ஒருமுறை உள்நுழைய வேண்டும்.",
+ "Only newsroom staff can do this":"செய்தி மையக் குழுவினர் மட்டுமே இதைச் செய்ய முடியும்.",
+ "Please sign in first.":"முதலில் உள்நுழையுங்கள்."
+};
+const dbSays=m=>LANG==="ta"&&Object.hasOwn(DB_SAYS,m)?DB_SAYS[m]:m;
 async function netFetch(u,o,ms){try{return await timedFetch(u,o,ms)}catch(e){const x=new Error(t("netDown"));x.net=true;throw x}}
 const SB={
  url:"", key:"", token:null, refresh:null, user:null, role:null,
@@ -1740,7 +1756,7 @@ const SB={
   let body=null; if(res.text)try{body=JSON.parse(res.text)}catch(e){body=res.text}
   if(!res.ok){
    const msg=(body&&(body.message||body.error_description||body.msg||body.error))||("HTTP "+res.status);
-   const x=new Error(String(msg)); x.status=res.status; x.code=body&&body.code; x.details=body&&body.details; throw x;
+   const x=new Error(dbSays(String(msg))); x.status=res.status; x.code=body&&body.code; x.details=body&&body.details; throw x;
   }
   return body;
  },
@@ -1790,7 +1806,7 @@ const SB={
   let res=await go();
   if(res.status===401&&this.refresh&&await this.doRefresh())res=await go();
   const j=res.json()||{};
-  if(!res.ok||j.error)throw new Error(j.error||j.message||j.msg||("HTTP "+res.status));
+  if(!res.ok||j.error)throw new Error(dbSays(j.error||j.message||j.msg||("HTTP "+res.status)));
   return j;
  },
  rpc(fn,args){return this.api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})},
@@ -2030,13 +2046,15 @@ async function loadSiteSettings(){
 }
 .arow h4{font-size:16.5px;font-weight:600;line-height:1.36;margin-bottom:6px}
 .arow .m{font:400 12px/1.5 var(--f-body);color:var(--muted);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.pill{display:inline-block;font:600 9.5px/1 var(--f-body);letter-spacing:.15em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor}
+.fld input:placeholder-shown{text-overflow:ellipsis}
+.pill{display:inline-block;white-space:nowrap;font:600 9.5px/1 var(--f-body);letter-spacing:.15em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor}
 .pill.live{color:var(--ok)}
 .pill.draft{color:var(--muted)}
 .pill.god{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .rolekey{display:grid;gap:8px;margin:2px 0 26px;padding:14px 16px;background:var(--sunken);font:400 13px/1.5 var(--f-body);color:var(--muted)}
 .rolekey>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:baseline}
 .rolekey .pill{justify-self:start}
+@media (min-width:641px){.rolekey{grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:baseline}.rolekey>div{display:contents}}
 .pwcard{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));padding:16px 18px;margin-bottom:24px;display:grid;gap:10px}
 .pwcard b{font:600 15px/1.4 var(--f-body);color:var(--ink);margin-inline-end:10px}
 .pwrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -2154,7 +2172,9 @@ function syncLine(){
    <button class="sbtn" type="button" data-act="syncnow" style="padding:7px 11px">${esc(t("syncNow"))}</button></div>`;
 }
 /* automatic posting to Facebook and Instagram, as the site's own server reports it (/api/autopost) */
-const autoBad=x=>!x.on?"":x.problem?t("apP"+x.problem):x.checked&&Date.now()+SB.skew-Date.parse(x.checked)>65*60000?t("apLate"):"";
+const autoDays=x=>x.on&&x.until?Math.floor((Date.parse(x.until)-Date.now()-SB.skew)/864e5):Infinity;
+const autoEnd=x=>t("apUntil").replace("{d}",fmtDate(new Date(x.until)));
+const autoBad=x=>!x.on?"":x.problem?t("apP"+x.problem):x.checked&&Date.now()+SB.skew-Date.parse(x.checked)>65*60000?t("apLate"):autoDays(x)<14?autoEnd(x):"";
 function autoCard(){
  const a=ADM.auto; if(!a)return "";
  const ks=["facebook","instagram"], on=ks.some(k=>a[k].on);
@@ -2168,6 +2188,7 @@ function autoCard(){
        ${x.name?`<span>${esc(x.name)}</span>`:""}
        ${x.on?`${x.name?'<span class="sep"></span>':""}<span class="tnum">${esc(x.checked?t("apSeen")+" "+relTime(x.checked):t("apFirst"))}</span>`:""}</div>
      ${bad?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--live)">${esc(bad)}</p>`:""}
+     ${!bad&&autoDays(x)<Infinity?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--muted)">${esc(autoEnd(x))}</p>`:""}
      ${x.on?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--ink-2)">${p?`${esc(t("apLast"))} ${esc(relTime(p.at))}: ${esc(clip(p.title,110))}`:esc(t("apNone"))}</p>`:""}</div>
      <div class="abtns">${p?`<a class="sbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t("apOpen"))}</a>`:""}</div></div>`;
   }).join(""):""}</div>`;
@@ -2607,7 +2628,9 @@ Object.assign(T,{
  apLast:{ta:"கடைசிப் பதிவு,",en:"Last post,"}, apNone:{ta:"இன்னும் எதுவும் பதிவாகவில்லை.",en:"Nothing posted yet."}, apOpen:{ta:"பதிவைப் பார்",en:"See the post"},
  apLate:{ta:"ஒரு மணி நேரத்திற்கு மேல் இயங்கவில்லை. Netlify → Functions → autopost பக்கத்தைப் பாருங்கள்.",en:"It hasn't run for over an hour. Look at Netlify → Functions → autopost."},
  apPnotoken:{ta:"Netlify-இல் FB_TOKEN இல்லை. SOCIAL-SETUP.md, பகுதி 7 பாருங்கள்.",en:"FB_TOKEN is missing in Netlify. See SOCIAL-SETUP.md, part 7."},
- apPnotpage:{ta:"FB_TOKEN ஒரு நபரின் டோக்கன். Facebook பக்கத்தின் (Page) டோக்கன் தேவை.",en:"FB_TOKEN is a personal token. It has to be the Page's own token."},
+ apPnotpage:{ta:"இந்த டோக்கனுக்கு Facebook பக்கம் ஒதுக்கப்படவில்லை. SOCIAL-SETUP.md, பகுதி 4 பாருங்கள்.",en:"This token has not been given the Facebook Page. See SOCIAL-SETUP.md, part 4."},
+ apPexpires:{ta:"இது தற்காலிக டோக்கன்; விரைவில் நின்றுவிடும். SOCIAL-SETUP.md, பகுதி 4-இல் உள்ளபடி நிரந்தர டோக்கன் உருவாக்குங்கள்.",en:"This is a temporary token that will soon stop working. Make the permanent one described in SOCIAL-SETUP.md, part 4."},
+ apUntil:{ta:"இந்த டோக்கன் {d} வரை மட்டுமே இயங்கும். அதற்கு முன் புதியதை உருவாக்குங்கள்.",en:"This token works only until {d}. Make a new one before then."},
  apPnoaccount:{ta:"Facebook பக்கத்துடன் Instagram Business அல்லது Creator கணக்கு இணைக்கப்படவில்லை.",en:"No Instagram Business or Creator account is linked to the Facebook Page."},
  apPtoken:{ta:"Facebook இந்த டோக்கனை இனி ஏற்காது. புதிய டோக்கன் உருவாக்கி Netlify-இல் மாற்றுங்கள்.",en:"Facebook no longer accepts the token. Make a new one and replace it in Netlify."},
  apPpermission:{ta:"இந்த டோக்கனுக்குப் பதிவிடும் அனுமதி இல்லை. SOCIAL-SETUP.md, பகுதி 7-இல் உள்ள அனுமதிகளுடன் புதிய டோக்கன் உருவாக்குங்கள்.",en:"The token isn't allowed to post. Make a new one with the permissions listed in SOCIAL-SETUP.md, part 7."},
@@ -3027,7 +3050,13 @@ async function doSignOut(){
 .fstat i{width:6px;height:6px;border-radius:50%;background:#2E8B4F;flex-shrink:0}
 .fstat i.bad{background:var(--live)}
 .morerow{display:flex;justify-content:center;margin-top:38px}
-.fstat .sep,.arow .m .sep{flex-shrink:0;width:2px;height:2px;border-radius:50%;background:var(--faint)}
+/* a dot belongs to the fact behind it: where that fact starts a new line, the dot falls outside the edge and is cut off */
+.fstat,.arow .m{column-gap:0;margin-inline-start:-14px;clip-path:inset(-6px -6px -6px 9px)}
+.fstat>*,.arow .m>*{margin-inline-start:14px}
+.fstat>i+*{margin-inline-start:9px}
+.fstat>.sep,.arow .m>.sep{display:none}
+.sep+*{position:relative}
+.sep+*::before{content:"";position:absolute;inset-inline-start:-8px;top:50%;width:2px;height:2px;margin-top:-1px;border-radius:50%;background:var(--faint)}
 @media (max-width:1140px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:540px){.wall{grid-template-columns:minmax(0,1fr)}.stab{padding:11px 13px}}

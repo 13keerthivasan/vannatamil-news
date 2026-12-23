@@ -87,8 +87,8 @@ stories. While a space is empty, the site offers it for sale instead.
 
 Your YouTube videos appear as soon as the site is deployed, with no keys at all. Add the free
 YouTube key soon: it brings the full back catalogue, and YouTube's public feed has been
-unreliable since December 2026. The Facebook Page token adds Instagram and Facebook (both in
-`SOCIAL-SETUP.md`). With the same token, new videos can be posted to both by
+unreliable since December 2026. One permanent key adds Instagram and Facebook (both in
+`SOCIAL-SETUP.md`). With the same key, new videos can be posted to both by
 themselves: part 7 there.
 
 `index.html` already points at `/api/feed`. Skip the connector entirely and the
