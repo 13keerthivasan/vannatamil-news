@@ -491,6 +491,16 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
   .top.full :is(.feed,.picks)>a{display:flex;flex-direction:column;justify-content:center}
   .top.full :is(.feed,.picks)>a:first-child{justify-content:flex-start}
   .top.full :is(.feed,.picks)>a:last-child{justify-content:flex-end}
+  /* live page: the list beside the player, the chat box and the ad end where the player ends */
+  .lvgrid{align-items:stretch}
+  .lvgrid>*{display:flex;flex-direction:column}
+  .lvgrid .feed{flex:1 0 auto}
+  .lvgrid .feed>a{display:flex;flex-direction:column;justify-content:center;flex:2 0 auto}
+  .lvgrid .feed>a:first-child{justify-content:flex-start;flex-grow:1}
+  .lvgrid .feed>a:last-child{justify-content:flex-end;flex-grow:1}
+  .lvgrid .chat{height:auto;flex:1 0 456px}
+  .lvgrid .chat.off{flex-basis:auto}
+  .lvgrid .chat.off .chat-b{padding:14px 26px}
   .top.full .index>a{align-content:center}
   .top.full .index>a:first-child{align-content:start}
   .top.full :is(.feed,.picks,.index)>a{flex:2 0 auto}
@@ -1404,9 +1414,9 @@ V.video=function(vid){
   const st=ask("video:"+vid,()=>fetchVideo(vid));
   return st==="wait"||!SOCIAL.done?busyBlock():st==="fail"?failBlock("video:"+vid):V.notfound();
  }
- const c=CAT(it.cat), next=vidItems().filter(i=>i.vid!==vid), W=Math.min(innerWidth,2600);
+ const c=CAT(it.cat), all=vidItems().filter(i=>i.vid!==vid), W=Math.min(innerWidth,2600);
  /* wide screens: as many related videos beside the player as it is tall */
- const side=room()?next.splice(0,fill(next,W*.32+60,i=>rowTall(i,W*.2),3,7).got.length):[], rel=next.slice(0,perRow());
+ const side=room()?fill(all,W*.32+60,i=>rowTall(i,W*.2),3,7).got:[], rel=all.filter(i=>!side.includes(i)).slice(0,perRow());
  return `<div class="wrap">
   <section style="margin-top:30px">
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<a href="#/videos">${esc(t("videos"))}</a></div>
@@ -1426,6 +1436,11 @@ V.video=function(vid){
 /* YouTube titles of this channel mark a broadcast with 🔴LIVE or நேரலை */
 const isStream=p=>p.source==="youtube"&&!!p.videoId&&/^\s*(?:🔴|[\[(]?live\b)|நேரலை/iu.test(p.title||"");
 /* real past broadcasts from the feed; the built-in list fills up the block until there are four */
+/* the past broadcasts, each with its card */
+function pastLives(skip){
+ const on=new Set(SOCIAL.posts.filter(p=>isStream(p)&&p.videoId!==skip).map(p=>p.videoId));
+ return vidItems().filter(i=>on.has(i.vid)).slice(0,40).map(i=>({title:L(i.h),ts:i.ts,href:i.href,attr:"",item:i}));
+}
 function replays(skip){
  const a=SOCIAL.posts.filter(p=>isStream(p)&&p.videoId!==skip).slice(0,6)
    .map(p=>({title:p.title,ts:postTime(p),href:"#/video/"+encodeURIComponent(p.videoId),attr:""}));
@@ -1444,6 +1459,12 @@ V.live=function(){
     <a class="btn btn-f" href="${CONFIG.site.youtube}/live" target="_blank" rel="noopener">${sv("yt")}${esc(t("watchLive"))}</a></div></div>`;
  const chat=ok&&y.liveVideoId?`<iframe src="https://www.youtube.com/live_chat?v=${esc(y.liveVideoId)}&embed_domain=${location.hostname}" style="width:100%;flex:1;border:0" title="Live chat"></iframe>`
   :`<div class="chat-b"><div><span style="color:var(--live);display:inline-grid">${sv("yt")}</span><p>${esc(t("chatNote"))}</p></div></div>`;
+ const W=Math.min(innerWidth,2600), listW=Math.max(304,Math.min(500,W*.2)), endW=Math.max(304,Math.min(420,W*.18));
+ const tall=(W-2*Math.max(24,Math.min(56,W*.022))-listW-endW-104)*.5625+53, fits=(a,max)=>fill(a,tall-60,r=>96+24.8*linesOf(r.title,18.5,listW),2,max).got;
+ let past=DESK.matches?pastLives(vid):[], list=room()&&past.length>=3?fits(past,9):[];
+ past=past.filter(r=>!list.includes(r));
+ const cards=past.slice(0,Math.min(2,Math.floor(past.length/perRow()))*perRow()), split=list.length>0;
+ if(!split&&(room()||!cards.length))list=room()?fits(replays(vid),6):replays(vid);
  return `<div class="phead" style="--kc:var(--live)"><div class="wrap">
    <div class="crumb"><a href="#/">${esc(t("home"))}</a>${chev}<span>${esc(t("liveTv"))}</span></div>
    <h1>${esc(t("liveTv"))}</h1><p class="sub">${esc(t("liveDesc"))}</p></div></div>
@@ -1451,13 +1472,14 @@ V.live=function(){
    <div><div class="thr">${screen}
      <div class="thrbar"><span class="lvtag">${esc(last?t("lastLive"):t("live"))}</span>
        <span class="t">${esc(last?last.title:CONFIG.site.nameTa)}</span><span class="s tnum">${esc(last?relTime(postTime(last)):fmtDate(new Date()))}</span></div></div>
-     ${room()?"</div><div>":'<div style="margin-top:36px">'}${eyebrow(t("replays"),"var(--live)")}
-       <div class="feed">${replays(vid).map(r=>`<a href="${r.href}" ${r.attr}>
+     ${list.length?`${room()?"</div><div>":'<div style="margin-top:36px">'}${eyebrow(t("replays"),"var(--live)")}
+       <div class="feed">${list.map(r=>`<a href="${r.href}" ${r.attr}>
          <div class="fi nomed"><div><span class="kicker" style="--kc:var(--live)">${esc(t("live"))}</span>
-         <h3>${esc(r.title)}</h3><span class="dline tnum">${esc(relTime(r.ts))}</span></div></div></a>`).join("")}</div>${room()?"":"</div>"}</div>
+         <h3>${esc(r.title)}</h3><span class="dline tnum">${esc(relTime(r.ts))}</span></div></div></a>`).join("")}</div>${room()?"":"</div>"}`:""}</div>
    <div><div class="chat${/^<iframe/.test(chat)?"":" off"}"><div class="chat-h"><span class="label">${esc(t("liveChat"))}</span></div>${chat}</div>
      <div style="margin-top:28px">${adSlot("sb")}</div></div>
- </section></div>`;
+ </section>
+ ${cards.length?`<section>${eyebrow(t(split?"moreLives":"replays"),"var(--live)",t("viewAll"),"#/videos")}${cardGrid(cards.map(r=>r.item))}</section>`:""}</div>`;
 };
 
 /* 2026-12-23 is shown in the reader's language; a date typed in words before stays as it is */
@@ -1690,7 +1712,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-23.3";
+const BUILD="2026-12-23.4";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -2628,6 +2650,7 @@ Object.assign(T,{
  apLast:{ta:"கடைசிப் பதிவு,",en:"Last post,"}, apNone:{ta:"இன்னும் எதுவும் பதிவாகவில்லை.",en:"Nothing posted yet."}, apOpen:{ta:"பதிவைப் பார்",en:"See the post"},
  apLate:{ta:"ஒரு மணி நேரத்திற்கு மேல் இயங்கவில்லை. Netlify → Functions → autopost பக்கத்தைப் பாருங்கள்.",en:"It hasn't run for over an hour. Look at Netlify → Functions → autopost."},
  apPnotoken:{ta:"Netlify-இல் FB_TOKEN இல்லை. SOCIAL-SETUP.md, பகுதி 7 பாருங்கள்.",en:"FB_TOKEN is missing in Netlify. See SOCIAL-SETUP.md, part 7."},
+ moreLives:{ta:"மேலும் நேரலைகள்",en:"More past streams"},
  apPnotpage:{ta:"இந்த டோக்கனுக்கு Facebook பக்கம் ஒதுக்கப்படவில்லை. SOCIAL-SETUP.md, பகுதி 4 பாருங்கள்.",en:"This token has not been given the Facebook Page. See SOCIAL-SETUP.md, part 4."},
  apPexpires:{ta:"இது தற்காலிக டோக்கன்; விரைவில் நின்றுவிடும். SOCIAL-SETUP.md, பகுதி 4-இல் உள்ளபடி நிரந்தர டோக்கன் உருவாக்குங்கள்.",en:"This is a temporary token that will soon stop working. Make the permanent one described in SOCIAL-SETUP.md, part 4."},
  apUntil:{ta:"இந்த டோக்கன் {d} வரை மட்டுமே இயங்கும். அதற்கு முன் புதியதை உருவாக்குங்கள்.",en:"This token works only until {d}. Make a new one before then."},
