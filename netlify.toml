@@ -1,9 +1,12 @@
 # Vannatamil News — Netlify configuration
-# No build step: the site is a single HTML file, the connector is one function.
+# Nothing to fill in here: the site is one HTML file plus a few small functions, and Netlify installs the rest.
 
 [build]
   publish   = "public"
   functions = "netlify/functions"
+  # Puts this site's real address into the tags that Google, Facebook and WhatsApp read. Netlify fills in
+  # $URL: today vannatamilnews.netlify.app, and vannatamil.news from the first deploy after you connect it.
+  command   = '''if [ -n "$URL" ]; then sed -i "s#https://vannatamil.news/#https://${URL#*://}/#g" public/index.html; fi'''
 
 # Security headers on every page
 [[headers]]
