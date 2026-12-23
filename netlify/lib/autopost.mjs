@@ -13,14 +13,14 @@ const key = (n, id) => "v/" + n + "/" + id;
    token, permission, limit, account: nothing will get through, so stop. video, network: only this one. */
 export function reason(err) {
   const c = err && err.code;
-  if (["notoken", "notpage", "noaccount", "network"].includes(c)) return c;
+  if (["notoken", "notpage", "noaccount", "expires", "network"].includes(c)) return c;
   if (c === 190 || c === 102 || c === 463 || c === 467) return "token";
   if (c === 3 || c === 10 || (c >= 200 && c <= 299)) return "permission";
   if (c === 4 || c === 17 || c === 32 || c === 613 || (c === 9 && err.sub === 2207042)) return "limit";
   if (c === 368) return "blocked";
   return c === 1 || c === 2 || /^http5/.test(c) ? "network" : "video";
 }
-const STOP = ["notoken", "notpage", "noaccount", "token", "permission", "limit", "blocked"];
+const STOP = ["notoken", "notpage", "noaccount", "expires", "token", "permission", "limit", "blocked"];
 
 /* the sharpest thumbnail YouTube has: not every video has the large one */
 async function thumbnail(id) {
@@ -91,10 +91,10 @@ export async function autopost(e, store, opt) {
 
   const result = {};
   await Promise.all(on.map(async n => {
-    const note = { at: iso(o.now), name: "", problem: "", posted: null };
+    const note = { at: iso(o.now), name: "", problem: "", posted: null, until: null };
     try {
       await store.setJSON("on/" + n, { at: iso(o.now) }, { onlyIfNew: true });
-      const page = await pageOf(e);
+      const page = await pageOf(e); note.until = page.until;
       if (n === "instagram" && !page.ig) throw Object.assign(new Error("no Instagram account is linked to the Page"), { code: "noaccount" });
       note.name = n === "facebook" ? page.name : "@" + page.ig.username;
       if (videos) await one(n, page, note); else note.problem = "youtube";
@@ -111,6 +111,7 @@ export async function autopost(e, store, opt) {
   return result;
 
   async function one(n, page, note) {
+    const me = { ...e, FB_TOKEN: page.token };                 /* from here on, the Page speaks for itself */
     const began = await store.get("on/" + n, { type: "json" });
     const from = Math.max(Date.parse(began && began.at) || o.now, o.now - HOURS * 3600e3);
     const todo = [];
@@ -122,14 +123,14 @@ export async function autopost(e, store, opt) {
 
     /* Look at the account itself before sending anything. A video that is there already — shared by hand,
        or sent last time although the answer got lost — is not sent again. */
-    const there = await NET[n].recent(e, page);
+    const there = await NET[n].recent(me, page);
     for (const [v, was, etag] of todo.slice(0, PER_RUN[n])) {
       if (Date.now() > stop) break;
       const k = key(n, v.videoId), rec = { state: "sending", at: iso(o.now), tries: (was ? was.tries : 0) + 1, title: v.title };
       /* claim it: if two runs meet ("Run now" while the timer fires), only one of them gets the video */
       if (!(await store.setJSON(k, rec, was ? { onlyIfMatch: etag } : { onlyIfNew: true })).modified) continue;
       try {
-        const url = there.get(v.videoId) || await NET[n].post(e, page, v);
+        const url = there.get(v.videoId) || await NET[n].post(me, page, v);
         await store.setJSON(k, { ...rec, state: "posted", url });
         note.posted = { title: v.title, url, at: iso(o.now) };
       } catch (err) {
@@ -151,7 +152,7 @@ export async function status(e, store) {
   const on = switchedOn(e), out = {};
   for (const n of NETWORKS) {
     const l = on.includes(n) ? await store.get("last/" + n, { type: "json" }).catch(() => null) : null;
-    out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null };
+    out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null, until: (l && l.until) || null };
   }
   return out;
 }
