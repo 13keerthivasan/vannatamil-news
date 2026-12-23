@@ -8,8 +8,12 @@ Everything needed to go live. About 15 minutes.
 
 | File | Where it goes | What it does |
 |---|---|---|
-| `index.html` | your web root | the whole site + the admin panel |
-| `connector/…feed.js` | your host's functions folder | pulls YouTube / Facebook / Instagram |
+| `public/index.html` | your web root | the whole site + the admin panel |
+| `netlify/functions/feed.mjs` | Netlify functions | pulls YouTube / Facebook / Instagram |
+| `netlify/functions/share.mjs` | Netlify functions | headline and photo for shared stories |
+| `netlify/functions/autopost*.mjs` | Netlify functions | posts new YouTube videos to Facebook and Instagram, once you switch it on |
+| `supabase/save-netlify-feed.sql` | Supabase → SQL Editor, once | saves those posts in the database |
+| `supabase/functions/team/index.ts` | Supabase → Edge Functions → `team` | adds people and resets passwords from the Team page |
 | `SOCIAL-SETUP.md` | — | tokens for the three networks |
 
 The newsroom database is already built and waiting:
@@ -24,32 +28,22 @@ The URL and publishable key are already filled into `index.html`. Nothing to con
 ## 1. Put the site up
 
 Drag `index.html` onto **app.netlify.com/drop** and it is live in about ten seconds.
-Or connect a Git repo on Netlify / Vercel / Cloudflare Pages — there is no build
-step, so leave the build command empty and set the publish directory to the
-folder holding `index.html`.
+Better, connect a Git repo on Netlify: `netlify.toml` already holds every setting, so
+leave the build fields as they are. (On Vercel or Cloudflare Pages there is nothing to
+build: leave the build command empty and publish the folder holding `index.html`.)
 
 Then point `vannatamil.news` at it in your host's domain settings.
 
 ---
 
-## 2. Create your admin account
+## 2. Sign in to the newsroom
 
 1. Open **`yoursite.com/#/admin`** (also linked at the bottom of every page)
-2. Click **First time? Set your password**
-3. Use **13keerthivasan@gmail.com** and pick a strong password
-4. Sign in
+2. Sign in with your newsroom email and password
 
-Only three addresses can hold an account at all — yours, `admin@vannatamil.news`
-and `info@vannatamil.news`. Anyone else gets *"This site does not accept public
-signups"* straight from the database. Adding a reporter later is one line in the
-Supabase SQL editor:
-
-```sql
-insert into public.admin_emails (email, note) values ('reporter@example.com','desk reporter');
-```
-
-**If it asks you to confirm your email**, check your inbox and click the link.
-To skip that: Dashboard → Authentication → Users → Add user → tick *Auto Confirm*.
+There is no public sign-up. To add a reporter, open **Team**, type their email and
+press **Add**: you get a temporary password to send them, and they can change it
+from the icon at the top right.
 
 ---
 
@@ -65,26 +59,41 @@ stories from its built-in copy, so it never looks empty.
 **New article** gives you Tamil and English side by side. Only the Tamil headline
 is required — leave an English field blank and the Tamil shows in both modes.
 
-- **Body** — leave a blank line between paragraphs. `**stars**` make text bold.
+- **Body** — leave a blank line between paragraphs. `**two stars**` make text bold, `*one star*` italic.
 - **Lead image** — Upload. Up to 10 MB, stored in your own Supabase bucket.
-- **YouTube video ID** — just the part after `watch?v=`. The player appears under the story.
+- **YouTube video** — paste the link, or just the video ID. The player appears under the story.
+- **Unsaved text** is kept on that device: if the tab closes or the save fails, it comes back.
 - **Make this the lead** — puts it top-left on the front page. Only one at a time; setting a new one clears the old.
 - **Save as draft** — readers cannot see it. Not "hidden by CSS": the database refuses to serve it.
-- **Publish now** — live immediately.
+- **Publish now** — live immediately. On a story that is already live the buttons read
+  **Save changes** and **Take off the site**.
 
-**Settings** holds the e-paper PDF link, the edition date and a pinned live
-stream, so you never have to edit HTML to change them.
+**Settings** holds the e-paper and a pinned live stream, so you never have to edit HTML
+to change them. For the e-paper, paste the PDF's link (Supabase Storage, or Google Drive
+shared with "Anyone with the link"):
+
+- Leave the date alone and a new PDF gets today's date.
+- When the date changes, the edition before it moves to **Back issues** on the e-paper
+  page by itself. The same date means you corrected the link, so nothing is filed.
+- Up to 60 back issues are kept, and each has a **Remove** button here.
+
+**Ads** — the leaderboard shows at the top of every page, the sidebar ad beside the
+stories. While a space is empty, the site offers it for sale instead.
 
 ---
 
 ## 4. Connect the social wall
 
-Put the connector file for your host in place (see `SOCIAL-SETUP.md`) and deploy.
-Your YouTube videos appear immediately with no keys at all. Add a YouTube key for
-the full back catalogue, and the Facebook page token for Instagram and Facebook.
+Your YouTube videos appear as soon as the site is deployed, with no keys at all. Add a
+YouTube key for the full back catalogue, and the Facebook Page token for Instagram and
+Facebook (see `SOCIAL-SETUP.md`). With the same token, new videos can be posted to both by
+themselves: part 7 there.
 
 `index.html` already points at `/api/feed`. Skip the connector entirely and the
-site still works — the wall shows follow cards instead.
+site still works — the wall shows saved posts, or follow cards if there are none.
+
+To keep every post for good, run `supabase/save-netlify-feed.sql` once in the
+Supabase SQL Editor (steps in `README.md`).
 
 ---
 
@@ -123,8 +132,11 @@ state of each social network.
 | Symptom | Cause |
 |---|---|
 | Old stories showing, not yours | Database unreachable — the site fell back to its built-in copy. Check `?debug=1`. |
-| "Failed to fetch" on login | The site cannot reach Supabase. Check the project is not paused (free projects sleep after inactivity). |
+| "Can't reach the newsroom database" | The Supabase project is probably paused. Open the dashboard and press **Resume project**. |
+| Social posts line on the newsroom page is red | The last copy from Netlify failed; the reason is shown next to it. It tries again every 15 minutes. |
+| "Automatic posting" line on the newsroom page | Facebook or Instagram refused. The line says why; what to do is in `SOCIAL-SETUP.md`, part 7. |
 | Signed in but cannot publish | Your address is not on the allow-list, or the profile row says `viewer`. |
+| Red "Failed to load resource" lines for `supabase.co` in the browser console | The Supabase project is paused. The browser writes these itself; they stop once the project is resumed. |
 | Social wall empty | Connector not deployed yet, or a token expired. Not an error — it shows follow cards. |
 
 ---
@@ -135,6 +147,6 @@ Free. Supabase free tier gives 500 MB of database and 1 GB of file storage —
 several thousand articles and a few thousand images. Netlify's free tier covers
 the traffic. The only thing that ever costs money is a domain renewal.
 
-Free Supabase projects pause after a week with no requests. A live site with
-visitors never hits that, but if you leave it idle before launch, open the
-dashboard and resume it.
+Supabase pauses a free project after about a week with little activity, and a free
+account can have only two active projects at a time. A paused project can be resumed
+for 90 days, so do not leave it longer than that. Paid projects are never paused.
