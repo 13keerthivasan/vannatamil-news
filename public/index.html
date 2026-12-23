@@ -716,6 +716,8 @@ const CONFIG = {
     handle:"@vannatamilnews",
     liveVideoId:""                      /* ← optional: pin a stream. Settings → "Pinned live video" does the same */
   },
+  /* The channel's own app at Meta, for "Connect with Facebook" in the newsroom's settings. This number is public. */
+  meta:{ app:"962042212978677" },
   epaper:{ latestPdfUrl:"", editionDate:"" },
   /* Social wall. Point this at your deployed connector, e.g. "/api/feed".
      Tokens live in that function's environment variables, never here.
@@ -1713,7 +1715,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-24.1";
+const BUILD="2026-12-24.2";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -2155,13 +2157,18 @@ async function loadSiteSettings(){
 .steps .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
 .steps .hint{display:block;margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--muted)}
 .mask:not(:placeholder-shown){-webkit-text-security:disc}
-fieldset.fld{border:0;margin-inline:0;padding:0;min-width:0}
-fieldset.fld legend{padding:0;margin-bottom:7px;font:600 10.5px/1 var(--f-body);letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
-html[lang="ta"] fieldset.fld legend{letter-spacing:0;font-size:12px}
-.chks{display:flex;gap:20px;height:48px;align-items:center}
-.fld .chks label{display:flex;align-items:center;gap:9px;font:400 15px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
-html[lang="ta"] .fld .chks label{font-size:15px}
-.teamadd .fld .chks input{width:17px;height:17px;margin:0;flex-shrink:0;accent-color:var(--accent)}
+.chks{display:flex;gap:20px;min-height:48px;align-items:center}
+.chks label,html[lang="ta"] .fld .chks label{display:flex;align-items:center;gap:9px;font:400 15px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
+.chks input,.teamadd .fld .chks input{width:17px;height:17px;margin:0;flex-shrink:0;accent-color:var(--accent)}
+.cnrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:12px}
+.cnrow code{padding:7px 10px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fbgo{display:inline-flex;align-items:center;gap:11px;height:48px;padding:0 20px;background:#0866FF;color:#fff;font:600 15px/1 var(--f-body);transition:background .15s}
+.fbgo:hover{background:#0654D4}
+.fbgo[disabled]{opacity:.55}
+.fbgo svg{width:21px;height:21px;fill:currentColor;flex-shrink:0}
+.lnk{font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:0}
+@media (min-width:700px) and (max-width:1179px){.steps.three>li:last-child{grid-column:1/-1}}
+@media (min-width:1180px){.steps.three{grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.35fr)}}
 .cn>.hint{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:-6px}
 .teamadd{display:flex;flex-wrap:wrap;gap:0 18px;align-items:flex-end}
 .teamadd .fld input,.teamadd .fld select,.teamadd .sbtn{height:48px;box-sizing:border-box}.teamadd .fld select{padding-block:0;line-height:46px}.teamadd .sbtn{padding-block:0!important;display:inline-flex;align-items:center}
@@ -2255,13 +2262,13 @@ function syncLine(){
 const autoDays=x=>x.on&&x.until?Math.floor((Date.parse(x.until)-Date.now()-SB.skew)/864e5):Infinity;
 const autoEnd=x=>t("apUntil").replace("{d}",fmtDate(new Date(x.until)));
 const autoBad=x=>!x.on?"":x.problem?t("apP"+x.problem):x.checked&&Date.now()+SB.skew-Date.parse(x.checked)>65*60000?t("apLate"):autoDays(x)<14?autoEnd(x):"";
-const autoAsks=/^(notoken|notpage|expires|token|permission)$/;      /* a new token puts these right */
+const autoAsks=/^(notoken|notpage|noaccount|token|permission)$/;      /* a new token puts these right */
 function autoCard(){
  const a=ADM.auto; if(!a)return "";
  const ks=["facebook","instagram"], on=ks.some(k=>a[k].on), god=SB.isGod(), n=ADM.cn;
  const form=god&&(!a.linked||ADM.redo||ks.some(k=>a[k].on&&autoAsks.test(a[k].problem)));
  return `<div class="cn"><div class="eyebrow" style="margin-bottom:14px"><h2>${esc(t("cnT"))}</h2></div>
-  <p class="lead">${esc(t(!a.linked?"cnIntro":on?"apOnD":"cnIdle"))}${a.linked?"":" "+esc(t(god?"cnWho":"cnGod"))}</p>
+  <p class="lead">${esc(t(!a.linked?"cnIntro":on?"apOnD":"cnIdle"))}${a.linked?"":" "+esc(t(god?"cnTime":"cnGod"))}</p>
   ${n?`<div class="note ${n.k}" role="${n.k==="err"?"alert":"status"}">${esc(n.m)}</div>`:""}
   ${a.linked?`<div class="arows">${ks.map(k=>{
    const x=a[k], bad=autoBad(x), p=x.posted&&/^https:/.test(x.posted.url||"")?x.posted:null;
@@ -2279,12 +2286,56 @@ function autoCard(){
   ${god?`<div class="abtns" style="margin-top:18px">
      ${form&&!ADM.redo?"":`<button class="sbtn" type="button" data-auto="redo" aria-expanded="${!!ADM.redo}">${esc(t(ADM.redo?"cnClose":"cnNew"))}</button>`}
      <button class="sbtn danger" type="button" data-auto="disconnect">${esc(t("cnOff"))}</button></div>`:""}`:""}
-  ${form?cnForm():""}</div>`;
+  ${form?cnLogin()+(ADM.way||!CONFIG.meta.app?cnForm():""):""}</div>`;
 }
-/* how to get the token, in four steps, and the box for it. The names on Meta's buttons stay in English, as they are there. */
+/* The short way: Facebook's own window asks, and nobody handles a token. The first two steps are needed only once.
+   The names on Meta's buttons stay in English, as they are there. */
+const FB_KEY="vt-fb", FB_MAY="pages_show_list,pages_read_engagement,pages_manage_posts,business_management,instagram_basic,instagram_content_publish";
+const fbHome=()=>location.origin+"/";
+const cnPath=a=>a.map(x=>`<b>${x}</b>`).join("&nbsp;→ "), cnOut=(u,x)=>`<a href="${u}" target="_blank" rel="noopener">${x}</a>`;
+function cnLogin(){
+ if(!CONFIG.meta.app)return "";
+ const ta=LANG==="ta", app=cnOut("https://developers.facebook.com/apps/"+CONFIG.meta.app+"/","website1"), set=cnPath(["Facebook Login for Business","Settings"]), pub=cnPath(["Publish","Publish"]);
+ const steps=[
+  [t("fb1"),(ta?`ஒருமுறை மட்டும்: ${app} செயலியில் ${set} திறந்து, <b>Valid OAuth Redirect URIs</b> கட்டத்தில் இந்த முகவரியை ஒட்டிச் சேமியுங்கள்.`
+    :`Only once: open the app ${app}, go to ${set}, paste this address under <b>Valid OAuth Redirect URIs</b> and save.`)
+    +`<span class="cnrow"><code>${esc(fbHome())}</code><button class="sbtn" type="button" data-auto="copy">${esc(t("copy"))}</button></span>`],
+  [t("fb2"),ta?`இதுவும் ஒருமுறை மட்டும்: அதே செயலியின் இடது மெனுவில் ${pub} அழுத்துங்கள். அதுவரை பதிவுகள் செயலியின் குழுவினருக்கு மட்டுமே தெரியும்.`
+    :`Also only once: in the same app, press ${pub} in the left menu. Until then only the app's own team can see what is posted.`],
+  [t("fb3"),(ta?`Facebook தன் சொந்தப் பக்கத்தில் அனுமதி கேட்கும். பக்கத்தை நிர்வகிக்கும் கணக்குடன் தொடர்ந்து, <b>Vannatamilnews</b> பக்கத்தையும் Instagram கணக்கையும் தேர்ந்தெடுத்து உறுதிசெய்யுங்கள்.`
+    :`Facebook asks on its own page. Continue with the account that runs the Page, choose <b>Vannatamilnews</b> and the Instagram account, and confirm.`)
+    +`<span class="cnrow"><button class="fbgo" type="button" data-auto="login">${sv("fb")}<span>${esc(t("fbGo"))}</span></button>${cnTicks()}</span>`]];
+ return `<ol class="steps three">${steps.map(([h,x])=>`<li><h3>${esc(h)}</h3><div>${x}</div></li>`).join("")}</ol>
+  <p class="hint">${esc(t("fbSafe"))} <button class="lnk" type="button" data-auto="way" aria-expanded="${!!ADM.way}">${esc(t(ADM.way?"cnClose":"cnWay"))}</button></p>`;
+}
+const cnTicks=()=>`<span class="chks" role="group" aria-label="${esc(t("cnPost"))}">${["facebook","instagram"].map(k=>`<label><input type="checkbox" id="cn-${k}" checked>${SRC[k].n}</label>`).join("")}</span>`;
+function fbAsk(post){
+ const state=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+ sessionStorage.setItem(FB_KEY,JSON.stringify({state:state,post:post,at:Date.now()}));
+ location.href="https://www.facebook.com/dialog/oauth?"+new URLSearchParams({client_id:CONFIG.meta.app,display:"page",
+  extras:'{"setup":{"channel":"IG_API_ONBOARDING"}}',redirect_uri:fbHome(),response_type:"token",scope:FB_MAY,state:state});
+}
+/* The first thing at every start: did Facebook just send the owner back, with its answer behind the # ? Take it out of
+   the address at once. It only counts if this very window had asked, less than an hour ago. */
+function fbAnswer(){
+ const a=new URLSearchParams(location.hash.replace(/^#/,"")), q=new URLSearchParams(location.search), get=k=>a.get(k)||q.get(k)||"";
+ let ask=null; try{ask=JSON.parse(sessionStorage.getItem(FB_KEY)||"null")}catch(e){}
+ if(a.get("refresh_token")||!(get("long_lived_token")||get("error_reason")||ask&&(get("access_token")||get("error"))))return;
+ try{sessionStorage.removeItem(FB_KEY)}catch(e){}
+ try{history.replaceState(null,"",location.pathname+"#/admin/settings")}catch(e){location.hash="#/admin/settings"}
+ const key=get("long_lived_token")||get("access_token"), mine=ask&&Date.now()-ask.at<36e5&&(!get("state")||get("state")===ask.state);
+ if(key&&mine)ADM.fb={key:key,post:ask.post}; else ADM.cn={m:t(key?"fbLost":"fbNo"),k:"err"};
+}
+function fbFinish(){
+ const f=ADM.fb; ADM.fb=null;
+ if(!SB.isGod()){ ADM.cn={m:t("cnEowner"),k:"err"}; paintAuto(); return }
+ ADM.cn={m:t("fbWait"),k:""}; paintAuto();
+ return autoSend({action:"login",key:f.key,post:f.post}).then(()=>{const b=$("#autobox"); if(b)b.scrollIntoView({block:"center"})});
+}
+/* the long way: how to get a permanent token, in four steps, and the box for it */
 const CN_NEEDS=["pages_show_list","pages_read_engagement","pages_manage_posts","business_management","instagram_basic","instagram_content_publish","ads_read","ads_management"];
 function cnForm(){
- const ta=LANG==="ta", go=a=>a.map(x=>`<b>${x}</b>`).join("&nbsp;→ "), out=(u,x)=>`<a href="${u}" target="_blank" rel="noopener">${x}</a>`;
+ const ta=LANG==="ta", go=cnPath, out=cnOut;
  const app=out("https://developers.facebook.com/apps/","website1"), biz=out("https://business.facebook.com/settings/","Business settings");
  const steps=[
   [t("cn1"),(ta?`${app} செயலியைத் திறந்து, ${go(["Use cases","Manage messaging &amp; content on Instagram","Customize","Permissions and features"])} செல்லுங்கள். <code>ads_read</code>, <code>ads_management</code> அருகில் <b>Add</b> அழுத்துங்கள். பிறகு இடது மெனுவில் ${go(["Publish","Publish"])}.`
@@ -2296,11 +2347,11 @@ function cnForm(){
     +`<ul><li>${go(["Pages","Vannatamilnews","Content"])}</li><li>${go(["Instagram accounts","vannatamilnews","Content"])}</li><li>${go(["Apps","website1","Manage app"])}</li></ul>`],
   [t("cn4"),(ta?`<b>Generate token</b> அழுத்துங்கள். App <b>website1</b>, expiration <b>Never</b>. இந்த எட்டையும் டிக் செய்யுங்கள்:`:`Press <b>Generate token</b>. App <b>website1</b>, expiration <b>Never</b>. Tick all eight:`)
     +`<span class="chips">${CN_NEEDS.map(p=>`<code>${p}</code>`).join("")}</span>${esc(t("cnOnce"))}`]];
- return `<ol class="steps">${steps.map(([h,x])=>`<li><h3>${esc(h)}</h3><div>${x}</div></li>`).join("")}</ol>
+ return `<p class="lead" style="margin-top:30px">${esc(t("cnWho"))}</p><ol class="steps">${steps.map(([h,x])=>`<li><h3>${esc(h)}</h3><div>${x}</div></li>`).join("")}</ol>
   <form id="cnform" class="teamadd" autocomplete="off" novalidate>
    <div class="fld" style="flex:1 1 340px"><label for="cn-key">${esc(t("cnKey"))}</label>
      <input id="cn-key" class="mask" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="EAA…" aria-describedby="cn-hint"></div>
-   <fieldset class="fld"><legend>${esc(t("cnPost"))}</legend><div class="chks">${["facebook","instagram"].map(k=>`<label><input type="checkbox" id="cn-${k}" checked>${SRC[k].n}</label>`).join("")}</div></fieldset>
+   ${CONFIG.meta.app?"":`<div class="fld">${cnTicks()}</div>`}
    <div class="fld"><button class="sbtn pri" type="submit" data-auto="connect">${esc(t("cnGo"))}</button></div>
   </form>
   <p class="hint" id="cn-hint">${esc(t("cnHint"))}</p>`;
@@ -2319,26 +2370,32 @@ function paintAuto(){
 async function autoAct(b){
  const k=b.getAttribute("data-auto"), net=b.getAttribute("data-k"), was=b.textContent;
  if(b.disabled)return;
- if(k==="redo"){ ADM.redo=!ADM.redo; ADM.cn=null; paintAuto(); return }
+ if(k==="redo"){ ADM.redo=!ADM.redo; ADM.way=false; ADM.cn=null; paintAuto(); return }
+ if(k==="way"){ ADM.way=!ADM.way; ADM.cn=null; paintAuto(); return }
+ if(k==="copy"){ if(await copyText(fbHome())){ b.textContent=t("copied"); setTimeout(()=>{if(b.isConnected)b.textContent=was},2500) } return }
  if(k==="disconnect"&&!b.classList.contains("armed")){                 /* asks once more, like every delete */
   b.classList.add("armed"); b.textContent=t("confirmDel");
   setTimeout(()=>{ if(b.isConnected&&!b.disabled){ b.classList.remove("armed"); b.textContent=was } },4000);
   return;
  }
- const ask={action:k};
+ const ask={action:k}, ticks=()=>["facebook","instagram"].filter(n=>$("#cn-"+n).checked);
+ if(k==="login"){ b.disabled=true; fbAsk(ticks()); setTimeout(()=>{b.disabled=false},4000); return }
  if(k==="post"){ ask.network=net; ask.on=!!b.getAttribute("data-to") }
  if(k==="connect"){
-  ask.key=$("#cn-key").value.trim(); ask.post=["facebook","instagram"].filter(n=>$("#cn-"+n).checked);
+  ask.key=$("#cn-key").value.trim(); ask.post=ticks();
   if(!ask.key){ ADM.cn={m:t("cnEmpty"),k:"err"}; paintAuto(); $("#cn-key").focus(); return }
  }
  b.disabled=true; b.textContent="…";
+ try{ await autoSend(ask) }finally{ b.disabled=false; b.textContent=was; b.classList.remove("armed") }
+}
+async function autoSend(ask){
+ const k=ask.action;
  try{
-  const r=await SB.social(ask); ADM.auto=r; ADM.autoAt=Date.now(); ADM.redo=false;
+  const r=await SB.social(ask); ADM.auto=r; ADM.autoAt=Date.now(); ADM.redo=ADM.way=false;
   const lost=(r.missing||[]).join(", ");
-  ADM.cn=k==="connect"?(lost?{m:t("cnMiss").replace("{p}",lost),k:"err"}:{m:t(ask.post.length?"cnOk":"cnOkOff"),k:"good"}):k==="disconnect"?{m:t("cnGone"),k:"good"}:null;
+  ADM.cn=k==="post"?null:k==="disconnect"?{m:t("cnGone"),k:"good"}:lost?{m:t(k==="login"?"fbMiss":"cnMiss").replace("{p}",lost),k:"err"}:{m:t(ask.post.length?"cnOk":"cnOkOff"),k:"good"};
   const i=$("#cn-key"); if(i)i.value="";
  }catch(e){ ADM.cn={m:String(e.message||e),k:"err"} }
- finally{ b.disabled=false; b.textContent=was; b.classList.remove("armed") }
  paintAuto();
 }
 /* the newsroom's first page speaks up only when someone has to do something */
@@ -2774,7 +2831,18 @@ Object.assign(T,{
  apOnD:{ta:"YouTube-இல் புதிய வீடியோ பதிவேறினால், அது சுமார் 30 நிமிடங்களுக்குள் இங்கே தானாகப் பதிவாகும்.",en:"A new YouTube video is posted here by itself, within about 30 minutes."},
  cnT:{ta:"Facebook, Instagram இணைப்பு",en:"Facebook and Instagram"},
  cnIntro:{ta:"ஒருமுறை இணைத்தால் போதும்: புதிய YouTube வீடியோக்கள் அங்கே தானாகப் பதிவாகும்; அங்குள்ள பதிவுகள் இங்கே தோன்றும்.",en:"Connect them once: new YouTube videos are then posted there by themselves, and the posts from there appear on this website."},
- cnWho:{ta:"பத்து நிமிடங்கள் ஆகும்; Meta-வில் “vannatamil” வணிகத்தின் Full control வேண்டும்.",en:"It takes about ten minutes, and at Meta you need full control of the business “vannatamil”."},
+ cnTime:{ta:"மூன்று நிமிடங்கள் போதும்.",en:"It takes about three minutes."},
+ fb1:{ta:"முகவரியை அனுமதியுங்கள்",en:"Allow this address"}, fb2:{ta:"செயலியை வெளியிடுங்கள்",en:"Publish the app"}, fb3:{ta:"இணையுங்கள்",en:"Connect"},
+ fbGo:{ta:"Facebook மூலம் இணை",en:"Connect with Facebook"},
+ fbSafe:{ta:"கடவுச்சொல் Facebook-இல் மட்டுமே உள்ளிடப்படும்; இந்தத் தளம் அதைப் பார்ப்பதில்லை.",en:"The password is only ever typed at Facebook. This website never sees it."},
+ cnWay:{ta:"வேறு வழி: நிரந்தர டோக்கன்",en:"Another way: a permanent token"},
+ cnWho:{ta:"நிரந்தர டோக்கன் எந்த நபருக்கும் சொந்தமில்லை, அதனால் காலாவதியாகாது. பத்து நிமிடங்கள் ஆகும்; “vannatamil” வணிகத்தின் Full control வேண்டும்.",en:"A permanent token belongs to no person, so it doesn't run out. It takes about ten minutes, and you need full control of the business “vannatamil”."},
+ fbWait:{ta:"Facebook-இன் பதில் வந்துவிட்டது. இணைக்கிறது…",en:"Facebook has answered. Connecting…"},
+ fbNo:{ta:"இணைக்கப்படவில்லை: Facebook-இல் அனுமதி கொடுக்கப்படவில்லை. பொத்தானை மீண்டும் அழுத்துங்கள்.",en:"Not connected: permission wasn't given at Facebook. Press the button again."},
+ fbLost:{ta:"Facebook-இன் பதில் இந்தச் சாளரத்திற்கு உரியதல்ல. பொத்தானை இங்கே மீண்டும் அழுத்துங்கள்.",en:"Facebook's answer doesn't belong to this window. Press the button again here."},
+ fbMiss:{ta:"இணைக்கப்பட்டது, ஆனால் {p} அனுமதி இல்லை. மீண்டும் இணைத்து, Facebook கேட்கும் எல்லா அனுமதிகளையும் கொடுங்கள்.",en:"Connected, but without {p}. Connect again and leave every permission switched on at Facebook."},
+ cnEnologin:{ta:"Facebook-இன் பதில் முழுமையாக வரவில்லை. பொத்தானை மீண்டும் அழுத்துங்கள்.",en:"Facebook's answer didn't arrive in full. Press the button again."},
+ cnEnopage:{ta:"Facebook பக்கம் தேர்ந்தெடுக்கப்படவில்லை. பொத்தானை மீண்டும் அழுத்தி, Vannatamilnews பக்கத்தைத் தேர்ந்தெடுங்கள்.",en:"The Facebook Page wasn't chosen. Press the button again and choose the Page Vannatamilnews."},
  cnGod:{ta:"முதன்மை நிர்வாகி மட்டுமே இவற்றை இணைக்க முடியும்.",en:"Only the god admin can connect them."},
  cnIdle:{ta:"இரண்டும் இணைக்கப்பட்டுள்ளன. இப்போது அங்கே எதுவும் தானாகப் பதிவாகாது.",en:"Both are connected. Nothing is posted there by itself at the moment."},
  cn1:{ta:"செயலி அமைப்பு",en:"Prepare the app"}, cn2:{ta:"தளத்தின் பயனர்",en:"Create a website user"},
@@ -2783,12 +2851,12 @@ Object.assign(T,{
  cnOnce:{ta:"டோக்கனை உடனே நகலெடுங்கள்: Meta அதை ஒருமுறை மட்டுமே காட்டும்.",en:"Copy the token at once: Meta shows it only this one time."},
  cnKey:{ta:"படி 4-இல் கிடைத்த டோக்கன்",en:"The token from step 4"}, cnPost:{ta:"புதிய வீடியோக்களைப் பதிவிடு",en:"Post new videos on"},
  cnHint:{ta:"டோக்கன் தளத்தின் சேவையகத்தில் மட்டுமே வைக்கப்படும். மீண்டும் எங்கும் காட்டப்படாது, இங்கேயும் கூட.",en:"The token is kept on the site's own server. It is never shown again, not even here."},
- cnGo:{ta:"இணை",en:"Connect"}, cnNew:{ta:"புதிய டோக்கன்",en:"New token"}, cnClose:{ta:"மூடு",en:"Close"}, cnOff:{ta:"இணைப்பை நீக்கு",en:"Disconnect"},
+ cnGo:{ta:"இணை",en:"Connect"}, cnNew:{ta:"மீண்டும் இணை",en:"Connect again"}, cnClose:{ta:"மூடு",en:"Close"}, cnOff:{ta:"இணைப்பை நீக்கு",en:"Disconnect"},
  cnStart:{ta:"இயக்கு",en:"Switch on"}, cnStop:{ta:"நிறுத்து",en:"Switch off"},
  cnOk:{ta:"இணைக்கப்பட்டது. இனி பதிவேறும் வீடியோக்கள் தானாகப் பதிவாகும்.",en:"Connected. From now on, every new video is posted by itself."},
  cnOkOff:{ta:"இணைக்கப்பட்டது. தானியங்கிப் பதிவு நிறுத்தப்பட்டுள்ளது.",en:"Connected. Automatic posting is switched off."},
  cnMiss:{ta:"இணைக்கப்பட்டது, ஆனால் டோக்கனில் {p} இல்லை. எட்டையும் டிக் செய்து புதியதை உருவாக்கி, மீண்டும் இணையுங்கள்.",en:"Connected, but the token lacks {p}. Make a new one with all eight ticked and connect again."},
- cnGone:{ta:"இணைப்பு நீக்கப்பட்டது. டோக்கன் தளத்திலிருந்து அழிக்கப்பட்டது.",en:"Disconnected. The token has been deleted from the site."},
+ cnGone:{ta:"இணைப்பு நீக்கப்பட்டது. தளம் வைத்திருந்த அனுமதி அழிக்கப்பட்டது.",en:"Disconnected. The site has deleted its access."},
  cnEmpty:{ta:"முதலில் டோக்கனை ஒட்டுங்கள்.",en:"Paste the token first."},
  cnEbadkey:{ta:"இது Meta-வின் டோக்கன் அல்ல. அது EAA என்று தொடங்கும் ஒரே நீளமான சொல்.",en:"That isn't a token from Meta. It is one long word that starts with EAA."},
  cnEtoken:{ta:"Meta இந்த டோக்கனை ஏற்கவில்லை. முழுவதுமாக மீண்டும் நகலெடுங்கள், அல்லது படி 4-இல் புதியதை உருவாக்குங்கள்.",en:"Meta does not accept this token. Copy it again in full, or make a new one in step 4."},
@@ -2804,14 +2872,13 @@ Object.assign(T,{
  apSeen:{ta:"கடைசியாகப் பார்த்தது",en:"last checked"}, apFirst:{ta:"15 நிமிடங்களுக்குள் முதல் முறை பார்க்கும்",en:"first check within 15 minutes"},
  apLast:{ta:"கடைசிப் பதிவு,",en:"Last post,"}, apNone:{ta:"இன்னும் எதுவும் பதிவாகவில்லை.",en:"Nothing posted yet."}, apOpen:{ta:"பதிவைப் பார்",en:"See the post"},
  apLate:{ta:"ஒரு மணி நேரத்திற்கு மேல் இயங்கவில்லை. Netlify → Functions → autopost பக்கத்தைப் பாருங்கள்.",en:"It hasn't run for over an hour. Look at Netlify → Functions → autopost."},
- apPnotoken:{ta:"டோக்கன் இல்லை. அமைப்புகளில் மீண்டும் இணையுங்கள்.",en:"There is no token. Connect again in Settings."},
+ apPnotoken:{ta:"இணைப்பு இல்லை. அமைப்புகளில் மீண்டும் இணையுங்கள்.",en:"There is no connection. Connect again in Settings."},
  moreLives:{ta:"மேலும் நேரலைகள்",en:"More past streams"},
- apPnotpage:{ta:"இந்த டோக்கனுக்கு Facebook பக்கம் ஒப்படைக்கப்படவில்லை. அமைப்புகள், படி 3 பாருங்கள்.",en:"This token has not been given the Facebook Page. See Settings, step 3."},
- apPexpires:{ta:"இது தற்காலிக டோக்கன்; விரைவில் நின்றுவிடும். நிரந்தர டோக்கனை உருவாக்குங்கள்: அமைப்புகள், படி 4.",en:"This is a temporary token that will soon stop working. Make a permanent one: Settings, step 4."},
- apUntil:{ta:"இந்த டோக்கன் {d} வரை மட்டுமே இயங்கும். அதற்கு முன் புதியதை உருவாக்கி இணையுங்கள்.",en:"This token works only until {d}. Make a new one and connect it before then."},
- apPnoaccount:{ta:"Facebook பக்கத்துடன் Instagram Business அல்லது Creator கணக்கு இணைக்கப்படவில்லை.",en:"No Instagram Business or Creator account is linked to the Facebook Page."},
- apPtoken:{ta:"Facebook இந்த டோக்கனை இனி ஏற்காது. புதியதை உருவாக்கி இணையுங்கள்: அமைப்புகள், படி 4.",en:"Facebook no longer accepts the token. Make a new one and connect it: Settings, step 4."},
- apPpermission:{ta:"இந்த டோக்கனுக்குப் பதிவிடும் அனுமதி இல்லை. எட்டு அனுமதிகளுடன் புதியதை உருவாக்குங்கள்: அமைப்புகள், படி 4.",en:"The token isn't allowed to post. Make a new one with all eight permissions: Settings, step 4."},
+ apPnotpage:{ta:"இணைப்பில் Facebook பக்கம் இல்லை. அமைப்புகளில் மீண்டும் இணைத்து, Vannatamilnews பக்கத்தைத் தேர்ந்தெடுங்கள்.",en:"The connection doesn't include the Facebook Page. Connect again in Settings and choose Vannatamilnews."},
+ apUntil:{ta:"இந்த இணைப்பு {d} வரை இயங்கும். அதற்கு முன் அமைப்புகளில் மீண்டும் இணையுங்கள்.",en:"This connection lasts until {d}. Connect again in Settings before then."},
+ apPnoaccount:{ta:"Instagram கணக்கு வரவில்லை. மீண்டும் இணைத்து, அதையும் தேர்ந்தெடுங்கள்; அது பக்கத்துடன் இணைந்த Business அல்லது Creator கணக்காக இருக்க வேண்டும்.",en:"No Instagram account came along. Connect again and choose it too; it has to be a Business or Creator account linked to the Page."},
+ apPtoken:{ta:"Facebook இந்த இணைப்பை இனி ஏற்காது. அமைப்புகளில் மீண்டும் இணையுங்கள்.",en:"Facebook no longer accepts the connection. Connect again in Settings."},
+ apPpermission:{ta:"இந்த இணைப்புக்குப் பதிவிடும் அனுமதி இல்லை. அமைப்புகளில் மீண்டும் இணைத்து, எல்லா அனுமதிகளையும் கொடுங்கள்.",en:"The connection isn't allowed to post. Connect again in Settings and leave every permission switched on."},
  apPlimit:{ta:"இப்போதைக்குப் பதிவு வரம்பு முடிந்தது. பிறகு தானாகவே தொடரும்.",en:"The posting limit is used up for now. It carries on by itself later."},
  apPblocked:{ta:"Facebook இப்போது பதிவிட அனுமதிக்கவில்லை. காரணத்தை அறிய பக்கத்தைத் திறந்து பாருங்கள்.",en:"Facebook is blocking posts for now. Open the Page to see why."},
  apPnetwork:{ta:"கடந்த முறை பதில் வரவில்லை. தானாகவே மீண்டும் முயலும்.",en:"There was no answer last time. It tries again by itself."},
@@ -3095,6 +3162,7 @@ function bindAdmin(again){
  if(ab){
   ab.addEventListener("click",e=>{const b=e.target.closest("[data-auto]"); if(b&&b.type!=="submit")autoAct(b)});
   ab.addEventListener("submit",e=>{e.preventDefault(); autoAct($('[data-auto="connect"]'))});
+  if(ADM.fb)fbFinish();
  }
  const form=$("#loginform");
  if(form)form.addEventListener("submit",async e=>{
@@ -3538,7 +3606,8 @@ function route(o){
  let goal=same?(ROUTE.want||y):moved();
  if(!same){
   Object.keys(ASK).forEach(k=>{if(ASK[k]!=="wait")delete ASK[k]}); Object.keys(TRIES).forEach(k=>delete TRIES[k]);
-  ADM.full=null; ADM.noPhoto=null; ADM.redo=false; ADM.cn=null; PW.on=false;
+  ADM.full=null; ADM.noPhoto=null; PW.on=false;
+  if(ROUTE.hash!==null)ADM.redo=ADM.way=false, ADM.cn=null;      /* not at the start: Facebook's answer may have left a message */
   if(!/^#\/admin/.test(here)){ADM.msg=null;ADM.msgFor=null}
   closeDrawer();
  }
@@ -3776,7 +3845,7 @@ function boot(){
  applyTheme(store.get("vt-theme"));
  SB.url=(CONFIG.supabase&&CONFIG.supabase.url)||"";
  SB.key=(CONFIG.supabase&&CONFIG.supabase.anonKey)||"";
- SB.load(); emailLink(); findTrail();
+ SB.load(); fbAnswer(); emailLink(); findTrail();
  /* open with what this browser saw last time; a first visit waits a moment for the real thing */
  const last=CACHE.load(), rows=Array.isArray(last.rows)?last.rows:[], posts=(Array.isArray(last.posts)?last.posts:[]).filter(goodPost);
  if(last.settings)applySettings(last.settings);
