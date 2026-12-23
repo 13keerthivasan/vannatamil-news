@@ -1,6 +1,6 @@
 /* ── NETLIFY ─────────────────────────────────────────────────────────────
    Save as:  netlify/functions/connect.mjs
-   Live at:  https://your-site.netlify.app/api/connect
+   Live at:  https://vannatamil.news/api/connect
 
    WHY THIS FILE EXISTS
    The channel connects Facebook and Instagram itself, in the newsroom: Settings → Facebook and Instagram.

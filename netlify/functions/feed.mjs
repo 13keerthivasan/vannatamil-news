@@ -1,7 +1,7 @@
 /* ── NETLIFY ─────────────────────────────────────────────────────────────
    Save as:  netlify/functions/feed.mjs
    Env vars: Project configuration → Environment variables
-   Live at:  https://your-site.netlify.app/api/feed
+   Live at:  https://vannatamil.news/api/feed
    ──────────────────────────────────────────────────────────────────── */
 
 /* ────────────────────────────────────────────────────────────────────────────

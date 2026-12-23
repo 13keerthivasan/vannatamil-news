@@ -1,6 +1,6 @@
 /* ── NETLIFY ─────────────────────────────────────────────────────────────
    Save as:  netlify/functions/share.mjs
-   Live at:  https://your-site.netlify.app/s/<story>
+   Live at:  https://vannatamil.news/s/<story>
 
    WHY THIS FILE EXISTS
    Story pages live after a # in the address, and Facebook and WhatsApp drop
