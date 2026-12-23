@@ -141,10 +141,11 @@ async function instagram(e, limit, gv) {
    others down, and the site still gets everything that did work.
 
    A network that fails is answered with its last good posts, from this function's
-   memory or from Netlify's store, and asked again after a minute.            */
+   memory or from Netlify's store, and asked again after three minutes. With
+   nothing at all to show, it is asked again after one.                       */
 let MEM = { at: 0, ttl: 0, shaky: false, body: null };
 const GOOD = {};                     /* last good posts from each network */
-const RETRY_SECONDS = 60;
+const RETRY_SECONDS = { posts: 180, none: 60 };
 
 async function buildFeed(e) {
   const limit = Math.max(1, Math.min(50, num(e, "FEED_LIMIT", 12)));
@@ -186,7 +187,7 @@ async function buildFeed(e) {
   posts.sort((a, b) => new Date(b.published || 0) - new Date(a.published || 0));
   /* share: tells the page that /s/<story> links work here (netlify/functions/share.mjs) */
   const body = { ok: posts.length > 0, updated: new Date().toISOString(), share: true, sources, posts };
-  MEM = { at: Date.now(), ttl: shaky ? Math.min(ttl, RETRY_SECONDS * 1000) : ttl, shaky, body };
+  MEM = { at: Date.now(), ttl: shaky ? Math.min(ttl, (body.ok ? RETRY_SECONDS.posts : RETRY_SECONDS.none) * 1000) : ttl, shaky, body };
   return MEM;
 }
 
@@ -194,7 +195,7 @@ async function handleRequest(request, e) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": env(e, "ALLOWED_ORIGIN", "*"),
-    "cache-control": "public, max-age=30, s-maxage=" + RETRY_SECONDS
+    "cache-control": "public, max-age=30, s-maxage=" + RETRY_SECONDS.none
   };
   if (request && request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   try {
