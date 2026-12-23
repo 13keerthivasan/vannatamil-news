@@ -15,8 +15,7 @@ arrive late. With a key it uses YouTube's official API instead.
 |---|---|
 | nothing | latest 15 YouTube videos |
 | `YT_API_KEY` | **every** video you have ever uploaded (up to 200, raise with `YT_MAX`), without gaps |
-| `FB_TOKEN` | your Facebook and Instagram posts as well |
-| `AUTOPOST` | new YouTube videos posted to Facebook and Instagram by themselves (part 7) |
+| the token, in **Newsroom → Settings** (part 4) | your Facebook and Instagram posts as well, and new YouTube videos posted to both by themselves |
 
 The site already points at `/api/feed`, so there is nothing to change in `index.html`.
 
@@ -32,8 +31,8 @@ Every 15 minutes Supabase saves a copy of the same JSON
 (`supabase/save-netlify-feed.sql`), so posts stay on the site after the networks
 stop listing them.
 
-The website only ever receives finished JSON. Tokens sit in environment
-variables on the host, where no visitor can read them. This is the part the old
+The website only ever receives finished JSON. Tokens stay on the server: the YouTube key in Netlify's
+environment variables, the Facebook and Instagram token in the site's own store. No visitor can read them. This is the part the old
 site got wrong — its Facebook token was in the page source, which is both why it
 expired unnoticed and why anyone could have copied it.
 
@@ -56,8 +55,8 @@ Set these in your host's dashboard, **not** in the repo.
 |---|---|---|
 | `YT_API_KEY` | YouTube Data API v3 key (part 3) | recommended |
 | `YT_CHANNEL_ID` | already set to your channel | no |
-| `FB_TOKEN` | the business's permanent key (part 4) | for Facebook and Instagram |
-| `AUTOPOST` | `facebook,instagram` — post new videos there (part 7) | no |
+| `FB_TOKEN` | the business's permanent token. Leave it out: the owner enters it in the newsroom (part 4), and that wins | no |
+| `AUTOPOST` | `facebook,instagram`. Leave it out as well: the switches are in the newsroom | no |
 | `FB_PAGE_ID` / `IG_USER_ID` | leave unset — found from `FB_TOKEN` | no |
 | `IG_TOKEN` | leave unset: `FB_TOKEN` covers Instagram too | no |
 | `GRAPH_VERSION` | default `v23.0`. Bump if Meta deprecates it | no |
@@ -86,54 +85,56 @@ private uploads are skipped automatically.
 
 ---
 
-## 4. One permanent key for Facebook and Instagram
+## 4. Facebook and Instagram: the channel connects them itself
 
-The old site broke because its key belonged to a person and ran out after 60 days. This key belongs
-to the **website itself**: Meta calls that a "system user". It never expires, and no password
-change and no change of staff touches it. The site uses it only to ask for the Page and the
-Instagram account; it finds both by itself.
+**Website → Newsroom → Settings → Facebook and Instagram.** Only the owner of the newsroom (the god
+admin) sees the box. The four steps stand there with links to the right pages at Meta, in Tamil and
+English. It takes about ten minutes, once. No access to Netlify is needed, and no developer.
 
-**Who can do this:** anyone with *full control* of the business "vannatamil" at Meta, signed in with
-their **own** Facebook account. To give someone that right, the owner opens
-business.facebook.com → **Settings → Users → People → Invite people**, types their e-mail, and
-chooses *Full control*.
+The old site broke because its token belonged to a person and ran out after 60 days. This one belongs
+to the **website itself**: Meta calls that a "system user". It never expires, and no password change and
+no change of staff touches it. The site uses it only to ask for the Page and the Instagram account; it
+finds both by itself.
 
-Most of it is in place already: the Page **Vannatamilnews** and the Meta app **website1** both belong
-to that business. What is left takes about ten minutes.
+**Who can do this:** anyone with *full control* of the business "vannatamil" at Meta. To give someone
+that right, open business.facebook.com → **Settings → Users → People → Invite people**, type their
+e-mail, and choose *Full control*.
 
-**A. The app** (developers.facebook.com → My Apps → **website1**)
+The Page **Vannatamilnews** and the Meta app **website1** already belong to that business. The steps:
 
-1. **Use cases → Manage messaging & content on Instagram → Permissions and features**: press **Add**
-   beside `ads_read` and `ads_management`. Meta asks for these two wherever the right to a Page comes
-   from a business. The key still cannot touch any advertising, because step 4 gives it no ad account.
-2. **Publish → Publish.** Until then, only people with a role in the app can see what it posts.
-
-**B. The website's own user** (business.facebook.com → Settings → **Users → System users**)
-
-3. **Add**: name `vannatamil-website`, role *Employee*.
-4. **Assign assets**, and nothing beyond these three:
+1. **The app** (developers.facebook.com → My Apps → **website1**)
+   - **Use cases → Manage messaging & content on Instagram → Customize → Permissions and features**:
+     press **Add** beside `ads_read` and `ads_management`. Meta asks for these two wherever the right to
+     a Page comes from a business. The token still cannot touch any advertising, because step 3 gives it
+     no ad account.
+   - **Publish → Publish.** Until then, only people with a role in the app can see what it posts.
+2. **The website's own user** (business.facebook.com → Settings → **Users → System users**) → **Add**:
+   name `vannatamil-website`, role *Employee*.
+3. **Assign assets**, and nothing beyond these three:
    - Pages → Vannatamilnews → *Content*
    - Instagram accounts → vannatamilnews → *Content*
-   - Apps → website1 → *Manage app*
-5. **Generate token**: app *website1*, expiry **Never**, and tick
+   - Apps → website1 → *Manage app* (it can take a few minutes until Meta offers it in step 4)
+4. **Generate token**: app *website1*, expiry **Never**, and tick
    `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `business_management`,
    `instagram_basic`, `instagram_content_publish`, `ads_read`, `ads_management`.
-   Copy the key at once: Meta shows it only this one time.
+   Copy the token at once: Meta shows it only this one time.
 
-**C. Netlify** (project **vannatamilnews** → Project configuration → **Environment variables**)
+Paste it into the box in the newsroom, choose where new videos go, and press **Connect**. The site asks
+Meta what the token may do and says at once whether something is missing. It applies immediately.
 
-6. **Add a variable**: `FB_TOKEN`, tick *Contains secret values*, paste the key under **Production**.
-   To post new videos by themselves as well, add `AUTOPOST` = `facebook,instagram` (part 7).
-7. **Deploys → Trigger deploy.** Netlify gives new values to the functions only then.
+Enter the token there only: never in a chat, in GitHub or in `index.html`.
 
-Enter the key in Netlify only: never in a chat, in GitHub or in `index.html`.
-
-If Meta offers this business no key without an end date, take the one for 60 days. The newsroom
+If Meta offers this business no token without an end date, take the one for 60 days. The newsroom
 then shows its last day on the Settings page from the start, and on its first page for the last two
-weeks. A key that ends within three days is a test key and is refused.
+weeks. A token that ends within three days is a test token and is refused.
 
-**The key stops working only** if someone deletes the system user, revokes the key, or removes the
-app. Then the newsroom says so, and steps 5 to 7 make a new one.
+**The token stops working only** if someone deletes the system user, revokes the token, or removes the
+app. Then the newsroom says so, and step 4 makes a new one.
+
+**Disconnect** on the same page deletes the token from the site.
+
+*For developers:* `FB_TOKEN` and `AUTOPOST` as environment variables in Netlify still work. What the
+owner saves in the newsroom wins over them, "Disconnect" included.
 
 ---
 
@@ -186,18 +187,11 @@ A link in an Instagram caption cannot be tapped, so put the channel's address in
 
 ### Switch it on
 
-0. Add the YouTube key (part 3) if you have not. Without it, new videos are noticed late
-   whenever YouTube's public feed is down.
-1. Make the key as in part 4, and publish the app there (step 2).
-2. Netlify → **Project configuration → Environment variables → Add a variable**, twice:
-   - `FB_TOKEN` = the key (tick *Contains secret values*)
-   - `AUTOPOST` = `facebook,instagram` (or only one of them)
-3. **Deploys → Trigger deploy**. Netlify gives new values to the functions only then.
-4. Within 15 minutes **Newsroom → Settings → Automatic posting** shows the Page and the
-   Instagram account it found. To skip the wait: Netlify → **Functions → autopost → Run now**.
-5. Upload a video and watch it arrive.
+1. Connect Facebook and Instagram as in part 4, with the two ticks set. That is all.
+2. Upload a video and watch it arrive.
 
-To stop it, delete `AUTOPOST` and trigger a deploy again.
+**Newsroom → Settings → Facebook and Instagram** shows both accounts, when they were last looked at and
+the last post. **Switch off** beside each of them stops it at once.
 
 ### What it does and does not do
 
@@ -214,13 +208,13 @@ To stop it, delete `AUTOPOST` and trigger a deploy again.
 
 | It says | What to do |
 |---|---|
-| FB_TOKEN is missing | Part 4, steps 6 and 7. |
-| This token has not been given the Facebook Page | Part 4, step 4. |
-| This is a temporary token | Part 4, step 5, with expiry *Never*. |
-| This token works only until … | Make a new one before that day: part 4, steps 5 to 7. |
+| There is no token | Connect again, part 4. |
+| This token has not been given the Facebook Page | Part 4, step 3. |
+| This is a temporary token | Part 4, step 4, with expiry *Never*. |
+| This token works only until … | Make a new one before that day and connect it: part 4, step 4. |
 | No Instagram account is linked | Facebook Page → Settings → Linked accounts → Instagram. The account has to be a Business or Creator account. |
-| Facebook no longer accepts the token | It was revoked, or the system user was deleted. Part 4, steps 5 to 7. |
-| The token isn't allowed to post | A permission is missing. Part 4, step 5, with all eight ticked. |
+| Facebook no longer accepts the token | It was revoked, or the system user was deleted. Part 4, step 4. |
+| The token isn't allowed to post | A permission is missing. Part 4, step 4, with all eight ticked. |
 | Facebook is blocking posts | Open the Page: Facebook says there what it wants, for example that you confirm who you are ("Page Publishing Authorization"). |
 | It hasn't run for over an hour | Netlify → Functions → autopost → look at the log. |
 
