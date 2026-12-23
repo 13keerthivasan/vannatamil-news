@@ -1,0 +1,23 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   VANNATAMIL NEWS — a new YouTube video goes to Facebook and Instagram by itself
+
+   Every 15 minutes this looks at the channel. A video uploaded since the last look is sent
+     · to the Facebook Page: its title and the YouTube link (Facebook adds the picture)
+     · to Instagram: its thumbnail, with the title and the short link in the caption
+   The video file itself cannot be sent: YouTube does not let programs download videos.
+
+   ENVIRONMENT VARIABLES (Netlify → Project configuration → Environment variables, then deploy again)
+     AUTOPOST   facebook,instagram     which ones to post to. Not set: nothing is ever posted.
+     FB_TOKEN   the long-lived Page token, with permission to post — see SOCIAL-SETUP.md, part 7
+
+   Netlify runs this on the published site only, never on a preview. To start it by hand:
+   Netlify → Functions → autopost → Run now.
+   ──────────────────────────────────────────────────────────────────────────── */
+import { getStore } from "@netlify/blobs";
+import { autopost } from "../lib/autopost.mjs";
+
+export default async () => {
+  const r = await autopost(process.env, getStore({ name: "autopost", consistency: "strong" }));
+  console.log("autopost:", JSON.stringify(r));
+};
+export const config = { schedule: "4,19,34,49 * * * *" };
