@@ -1,4 +1,4 @@
-/* Shared by the functions in netlify/functions: settings, safe requests, the YouTube list, Facebook's API. */
+/* Shared by the functions in netlify/functions: settings, safe requests, YouTube's uploads, Facebook's API. */
 
 export const CHANNEL = "UCB1g5SCLVSOKUzPVVkuXOQA";
 export const NETWORKS = ["facebook", "instagram"];
@@ -8,7 +8,8 @@ export const env = (e, k, d) => (e && e[k] != null && e[k] !== "" ? e[k] : d);
 /* never let a token reach a log line or an error response */
 export function scrub(s) {
   return String(s == null ? "" : s)
-    .replace(/access_token=[^&\s"']+/gi, "access_token=***")
+    .replace(/\b(access_token|key)=[^&\s"']+/gi, "$1=***")
+    .replace(/\bAIza[\w-]{20,}/g, "***")
     .replace(/\b(EAA|IGQ|IGA)[A-Za-z0-9_\-]{12,}/g, "***");
 }
 
@@ -17,22 +18,62 @@ export const get = (url, ms) => fetch(url, { signal: AbortSignal.timeout(ms || 8
 /* shorten by whole characters: cutting an emoji in half makes text a database refuses */
 export const cut = (s, n) => Array.from(String(s || "")).slice(0, n).join("");
 
-/* Public Atom feed of a channel: no key, no quota, nothing to expire. Latest 15 uploads, newest first. */
-export async function youtubeRss(ch) {
-  const url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + encodeURIComponent(ch);
-  /* this public feed answers "503, unavailable" now and then for a second or two: ask up to three times,
-     but stay well inside the ten seconds a function may take */
-  const began = Date.now();
-  let res = null;
-  for (const pause of [0, 500, 1800]) {
-    if (Date.now() + pause - began > 5000) break;
-    if (pause) await new Promise(r => setTimeout(r, pause));
-    res = await get(url, 4000).catch(() => null);
-    if (res && res.ok) break;
+const post = (vid, title, text, image, published) => ({
+  id: "yt_" + vid, source: "youtube", type: "video", videoId: vid,
+  url: "https://www.youtube.com/watch?v=" + vid,
+  image: image || "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg",
+  title, text: cut(text, 300), published: published || null
+});
+/* every channel has a list with all its uploads: the channel's own id with UU in place of UC */
+const uploads = ch => "UU" + String(ch).replace(/^UC/, "");
+
+/* A channel's uploads from YouTube's official API, newest first. It needs a key, which is free.
+   A page of 50 videos costs 1 unit; 10,000 units a day are free. */
+export async function youtubeApi(ch, key, max) {
+  const out = [];
+  let page = "", guard = 0;
+  while (out.length < max && guard++ < 20) {
+    const res = await get("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50"
+      + "&playlistId=" + encodeURIComponent(uploads(ch)) + "&key=" + encodeURIComponent(key)
+      + (page ? "&pageToken=" + encodeURIComponent(page) : ""), 4000);
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j || j.error) throw new Error(scrub((j && j.error && j.error.message) || "HTTP " + res.status));
+    for (const it of j.items || []) {
+      const s = it.snippet || {}, t = s.thumbnails || {}, vid = (s.resourceId && s.resourceId.videoId) || "";
+      /* removed uploads linger in the list as placeholders */
+      if (!vid || s.title === "Deleted video" || s.title === "Private video") continue;
+      out.push(post(vid, s.title || "", s.description,
+        (t.maxres || t.standard || t.high || t.medium || t.default || {}).url,
+        (it.contentDetails && it.contentDetails.videoPublishedAt) || s.publishedAt));
+    }
+    page = j.nextPageToken || "";
+    if (!page) break;
   }
-  if (!res) throw new Error("the channel feed did not answer");
-  if (!res.ok) throw new Error("channel feed returned HTTP " + res.status);
-  const xml = await res.text();
+  if (!out.length) throw new Error("no uploads returned — check YT_CHANNEL_ID");
+  return out.slice(0, max);
+}
+
+/* A channel's latest 15 uploads from YouTube's public list: no key, nothing to expire. The list exists under
+   two addresses. Since December 2026 both answer "503, unavailable" every now and then, for every channel:
+   ask them in turn, up to four times. No new try starts after ms, which keeps all of it under ten seconds. */
+export async function youtubeRss(ch, ms = 5000) {
+  const list = "https://www.youtube.com/feeds/videos.xml?";
+  const byChannel = list + "channel_id=" + encodeURIComponent(ch), byUploads = list + "playlist_id=" + encodeURIComponent(uploads(ch));
+  const began = Date.now();
+  let why = "";
+  for (const [pause, url] of [[0, byChannel], [300, byUploads], [900, byChannel], [1800, byUploads]]) {
+    if (pause && Date.now() + pause - began > ms) break;
+    if (pause) await new Promise(r => setTimeout(r, pause));
+    const res = await get(url, 4000).catch(() => null);
+    if (!res) { why = "did not answer"; continue; }
+    if (!res.ok) { why = "returned HTTP " + res.status; continue; }
+    const videos = readRss(await res.text().catch(() => ""));
+    if (videos.length) return videos;
+    why = "returned no videos — check YT_CHANNEL_ID";
+  }
+  throw new Error("channel feed " + why);
+}
+function readRss(xml) {
   const one = (block, re) => { const m = block.match(re); return m ? m[1] : ""; };
   const unesc = s => String(s)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -43,18 +84,25 @@ export async function youtubeRss(ch) {
     const block = raw.split("</entry>")[0];
     const vid = one(block, /<yt:videoId>([^<]+)<\/yt:videoId>/);
     if (!vid) continue;
-    out.push({
-      id: "yt_" + vid, source: "youtube", type: "video", videoId: vid,
-      url: "https://www.youtube.com/watch?v=" + vid,
-      image: one(block, /<media:thumbnail[^>]*url="([^"]+)"/)
-             || "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg",
-      title: unesc(one(block, /<title>([\s\S]*?)<\/title>/)),
-      text: cut(unesc(one(block, /<media:description>([\s\S]*?)<\/media:description>/)), 300),
-      published: one(block, /<published>([^<]+)<\/published>/) || null
-    });
+    out.push(post(vid, unesc(one(block, /<title>([\s\S]*?)<\/title>/)),
+      unesc(one(block, /<media:description>([\s\S]*?)<\/media:description>/)),
+      one(block, /<media:thumbnail[^>]*url="([^"]+)"/), one(block, /<published>([^<]+)<\/published>/)));
   }
-  if (!out.length) throw new Error("channel feed returned no videos — check YT_CHANNEL_ID");
   return out;
+}
+
+/* The newest uploads, up to max: the official API where there is a key, the public list where there is none
+   or where the API does not answer. In that last case .warn says why, and the list is only 15 long. */
+export async function youtube(e, max) {
+  const ch = env(e, "YT_CHANNEL_ID", CHANNEL), key = env(e, "YT_API_KEY");
+  if (!key) return youtubeRss(ch);
+  const began = Date.now();
+  try { return await youtubeApi(ch, key, max); }
+  catch (err) {
+    const warn = "YT_API_KEY did not work: " + scrub(err && err.message);
+    try { return Object.assign(await youtubeRss(ch, 5000 - (Date.now() - began)), { warn }); }
+    catch (_) { throw new Error(warn); }
+  }
 }
 
 /* the YouTube videos a text or link points at: youtu.be/…, watch?v=…, /shorts/…, /live/… */

@@ -1,5 +1,5 @@
 /* The work behind netlify/functions/autopost.mjs, kept apart from Netlify so that it can be tested. */
-import { env, cut, graph, pageOf, youtubeRss, videosIn, switchedOn, NETWORKS, CHANNEL } from "./common.mjs";
+import { cut, graph, pageOf, youtube, videosIn, switchedOn, NETWORKS } from "./common.mjs";
 
 const HOURS = 12;                                   /* older news is not worth sending any more */
 const TRIES = 5;                                    /* then a video is left alone */
@@ -82,8 +82,12 @@ export async function autopost(e, store, opt) {
   if (!on.length) return {};
 
   let videos = null;
-  try { videos = await youtubeRss(env(e, "YT_CHANNEL_ID", CHANNEL)); }
-  catch (err) { o.log("autopost: YouTube's list did not load, trying again in 15 minutes —", err.message); }
+  try { videos = await youtube(e, 50); if (videos.warn) o.log("autopost:", videos.warn); }
+  catch (err) {
+    /* the website may have had more luck in the last few minutes: its copy of the list is as good */
+    videos = o.saved ? await o.saved() : null;
+    o.log("autopost: YouTube's list did not load,", videos ? "using the website's last copy —" : "trying again in 15 minutes —", err.message);
+  }
 
   const result = {};
   await Promise.all(on.map(async n => {
