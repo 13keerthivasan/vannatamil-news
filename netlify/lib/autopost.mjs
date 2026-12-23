@@ -1,0 +1,153 @@
+/* The work behind netlify/functions/autopost.mjs, kept apart from Netlify so that it can be tested. */
+import { env, cut, graph, pageOf, youtubeRss, videosIn, switchedOn, NETWORKS, CHANNEL } from "./common.mjs";
+
+const HOURS = 12;                                   /* older news is not worth sending any more */
+const TRIES = 5;                                    /* then a video is left alone */
+const PAUSE = 8 * 60e3;                             /* before the same video is tried again */
+const PER_RUN = { facebook: 3, instagram: 2 };      /* the rest follows 15 minutes later */
+const iso = t => new Date(t).toISOString();
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const key = (n, id) => "v/" + n + "/" + id;
+
+/* What went wrong, in one word the newsroom page can explain.
+   token, permission, limit, account: nothing will get through, so stop. video, network: only this one. */
+export function reason(err) {
+  const c = err && err.code;
+  if (["notoken", "notpage", "noaccount", "network"].includes(c)) return c;
+  if (c === 190 || c === 102 || c === 463 || c === 467) return "token";
+  if (c === 3 || c === 10 || (c >= 200 && c <= 299)) return "permission";
+  if (c === 4 || c === 17 || c === 32 || c === 613 || (c === 9 && err.sub === 2207042)) return "limit";
+  if (c === 368) return "blocked";
+  return c === 1 || c === 2 || /^http5/.test(c) ? "network" : "video";
+}
+const STOP = ["notoken", "notpage", "noaccount", "token", "permission", "limit", "blocked"];
+
+/* the sharpest thumbnail YouTube has: not every video has the large one */
+async function thumbnail(id) {
+  for (const f of ["maxresdefault", "sddefault"]) {
+    const url = "https://i.ytimg.com/vi/" + id + "/" + f + ".jpg";
+    const r = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(3000) }).catch(() => null);
+    if (r && r.ok) return url;
+  }
+  return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+}
+
+const NET = {
+  facebook: {
+    /* videos that are on the Page already, by hand or by this job: Map of video id → link */
+    async recent(e) {
+      const j = await graph(e, "GET", "/me/posts", { fields: "id,permalink_url,message,attachments{url,unshimmed_url}", limit: 50 });
+      const m = new Map();
+      for (const p of j.data || []) for (const v of videosIn(JSON.stringify(p))) m.set(v, p.permalink_url || "https://www.facebook.com/" + p.id);
+      return m;
+    },
+    async post(e, page, v) {
+      const r = await graph(e, "POST", "/me/feed", { message: v.title, link: v.url });
+      return "https://www.facebook.com/" + r.id;
+    }
+  },
+  instagram: {
+    async recent(e, page) {
+      const j = await graph(e, "GET", "/" + page.ig.id + "/media", { fields: "id,caption,permalink", limit: 50 });
+      const m = new Map();
+      for (const p of j.data || []) for (const v of videosIn(p.caption)) m.set(v, p.permalink || "https://www.instagram.com/");
+      return m;
+    },
+    /* Instagram takes a picture from a public address in two steps: prepare, then publish */
+    async post(e, page, v) {
+      const caption = cut(v.title, 1800) + "\n\n▶️ முழு வீடியோ YouTube-இல்: youtu.be/" + v.videoId;
+      const box = await graph(e, "POST", "/" + page.ig.id + "/media", { image_url: await thumbnail(v.videoId), caption, alt_text: cut(v.title, 900) });
+      for (let i = 0; ; i++) {
+        const s = await graph(e, "GET", "/" + box.id, { fields: "status_code" });
+        if (!s.status_code || s.status_code === "FINISHED") break;
+        if (s.status_code !== "IN_PROGRESS" || i > 4) throw Object.assign(new Error("Instagram could not use the picture: " + s.status_code), { code: "video" });
+        await wait(1500);
+      }
+      const r = await graph(e, "POST", "/" + page.ig.id + "/media_publish", { creation_id: box.id });
+      const p = await graph(e, "GET", "/" + r.id, { fields: "permalink" }, 4000).catch(() => ({}));
+      return p.permalink || "https://www.instagram.com/" + (page.ig.username ? page.ig.username + "/" : "");
+    }
+  }
+};
+
+/* One look at the channel. store: Netlify Blobs, which remembers
+     on/<network>          since when posting is switched on: nothing older is ever sent
+     v/<network>/<video>   what happened to each video, so that none is posted twice
+     last/<network>        the latest result, for the newsroom page */
+export async function autopost(e, store, opt) {
+  const o = Object.assign({ now: Date.now(), ms: 21000, log: console.error }, opt);
+  const stop = Date.now() + o.ms, on = switchedOn(e);
+  /* switched off: forget since when, so that switching it on again does not send what came in between */
+  for (const n of NETWORKS) if (!on.includes(n)) await store.delete("on/" + n);
+  if (!on.length) return {};
+
+  let videos = null;
+  try { videos = await youtubeRss(env(e, "YT_CHANNEL_ID", CHANNEL)); }
+  catch (err) { o.log("autopost: YouTube's list did not load, trying again in 15 minutes —", err.message); }
+
+  const result = {};
+  await Promise.all(on.map(async n => {
+    const note = { at: iso(o.now), name: "", problem: "", posted: null };
+    try {
+      await store.setJSON("on/" + n, { at: iso(o.now) }, { onlyIfNew: true });
+      const page = await pageOf(e);
+      if (n === "instagram" && !page.ig) throw Object.assign(new Error("no Instagram account is linked to the Page"), { code: "noaccount" });
+      note.name = n === "facebook" ? page.name : "@" + page.ig.username;
+      if (videos) await one(n, page, note); else note.problem = "youtube";
+    } catch (err) {
+      note.problem = reason(err);
+      o.log("autopost: " + n + " —", note.problem, "—", err.message);
+    }
+    const before = await store.get("last/" + n, { type: "json" }).catch(() => null);
+    if (!note.posted && before) note.posted = before.posted || null;
+    if (!note.name && before) note.name = before.name || "";
+    await store.setJSON("last/" + n, note);
+    result[n] = note;
+  }));
+  return result;
+
+  async function one(n, page, note) {
+    const began = await store.get("on/" + n, { type: "json" });
+    const from = Math.max(Date.parse(began && began.at) || o.now, o.now - HOURS * 3600e3);
+    const todo = [];
+    for (const v of videos.filter(v => Date.parse(v.published) > from).reverse()) {      /* oldest first */
+      const hit = await store.getWithMetadata(key(n, v.videoId), { type: "json" }), was = hit && hit.data;
+      if (!was || (was.state !== "posted" && was.tries < TRIES && o.now - Date.parse(was.at) > PAUSE)) todo.push([v, was, hit && hit.etag]);
+    }
+    if (!todo.length) return;
+
+    /* Look at the account itself before sending anything. A video that is there already — shared by hand,
+       or sent last time although the answer got lost — is not sent again. */
+    const there = await NET[n].recent(e, page);
+    for (const [v, was, etag] of todo.slice(0, PER_RUN[n])) {
+      if (Date.now() > stop) break;
+      const k = key(n, v.videoId), rec = { state: "sending", at: iso(o.now), tries: (was ? was.tries : 0) + 1, title: v.title };
+      /* claim it: if two runs meet ("Run now" while the timer fires), only one of them gets the video */
+      if (!(await store.setJSON(k, rec, was ? { onlyIfMatch: etag } : { onlyIfNew: true })).modified) continue;
+      try {
+        const url = there.get(v.videoId) || await NET[n].post(e, page, v);
+        await store.setJSON(k, { ...rec, state: "posted", url });
+        note.posted = { title: v.title, url, at: iso(o.now) };
+      } catch (err) {
+        const why = reason(err);
+        if (STOP.includes(why)) {                                /* not this video's fault: it keeps its turn */
+          if (was) await store.setJSON(k, was); else await store.delete(k);
+          throw err;
+        }
+        await store.setJSON(k, { ...rec, state: "failed", why });
+        note.problem = why;
+        o.log("autopost: " + n + " " + v.videoId + " try " + rec.tries + " —", err.message);
+      }
+    }
+  }
+}
+
+/* for the newsroom page: no ids, no tokens, no raw error texts */
+export async function status(e, store) {
+  const on = switchedOn(e), out = {};
+  for (const n of NETWORKS) {
+    const l = on.includes(n) ? await store.get("last/" + n, { type: "json" }).catch(() => null) : null;
+    out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null };
+  }
+  return out;
+}
