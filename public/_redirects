@@ -1,0 +1,28 @@
+# Vannatamil News: which addresses lead where. Netlify reads this file on every deploy.
+# The pages of this site live after the # in the address, for example https://vannatamil.news/#/videos
+
+# Short addresses to type
+/admin              /#/admin             301
+/admin/*            /#/admin/:splat      301
+/videos             /#/videos            301
+/live               /#/live              301
+/epaper             /#/epaper            301
+/social             /#/social            301
+/about              /#/about             301
+/contact            /#/contact           301
+/advertise          /#/advertise         301
+/privacy            /#/privacy           301
+/terms              /#/terms             301
+/video/:id          /#/video/:id         301
+/story/:name        /#/story/:name       301
+
+# The channel's earlier site on this domain used these: links in Google, WhatsApp and Facebook go on working
+/youtube            /#/videos            301
+/videos/:id         /#/video/:id         301
+/facebook           /#/social            301
+/live-tv            /#/live              301
+/category/:name     /#/category/:name    301
+/privacy-policy     /#/privacy           301
+/terms-of-service   /#/terms             301
+/menu               /                    301
+/news/*             /                    301
