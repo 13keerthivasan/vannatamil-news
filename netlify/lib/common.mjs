@@ -2,6 +2,8 @@
 
 export const CHANNEL = "UCB1g5SCLVSOKUzPVVkuXOQA";
 export const NETWORKS = ["facebook", "instagram"];
+/* the same two values as CONFIG.supabase in public/index.html — both are public */
+export const SUPABASE = { url: "https://ywqsubzpwccqtlnemizv.supabase.co", key: "sb_publishable_PyONGlwFCjcpLhHXPr4P4A_xTo-gFBS" };
 
 export const env = (e, k, d) => (e && e[k] != null && e[k] !== "" ? e[k] : d);
 
@@ -154,21 +156,30 @@ export async function pageOf(e) {
   catch (err) {
     if (err.code !== 100) throw err;                          /* 100: this is somebody, not a Page */
     const all = (await graph(e, "GET", "/me/accounts", { fields: "id,name,access_token," + linked, limit: 100 })).data || [];
-    const id = env(e, "FB_PAGE_ID"), may = all.filter(p => p.access_token);
-    me = id ? may.find(p => p.id === id) : may.length === 1 ? may[0] : may.find(p => /vanna\s*tamil/i.test(p.name));
-    if (!me) throw no("notpage", "FB_TOKEN may not act for the Page (it sees " + may.length + ")");
+    const id = env(e, "FB_PAGE_ID"), pages = all.filter(p => p.access_token);
+    me = id ? pages.find(p => p.id === id) : pages.length === 1 ? pages[0] : pages.find(p => /vanna\s*tamil/i.test(p.name));
+    if (!me) throw no("notpage", "FB_TOKEN may not act for the Page (it sees " + pages.length + ")");
     own = me.access_token;
   }
-  /* seconds since 1970, or 0 for never. No answer is no reason to stop. */
-  const end = 1000 * (await graph(e, "GET", "/debug_token", { input_token: tok }, 5000).then(j => (j.data || {}).expires_at, () => 0) || 0);
+  /* what Meta knows about the key: its end (seconds since 1970, or 0 for never) and what it may do.
+     No answer is no reason to stop. */
+  const about = await graph(e, "GET", "/debug_token", { input_token: tok }, 5000).then(j => j.data || {}, () => ({}));
+  const end = 1000 * (about.expires_at || 0), may = Array.isArray(about.scopes) && about.scopes.length ? about.scopes : null;
   if (end && end - Date.now() < 3 * 864e5) throw no("expires", "FB_TOKEN is only a temporary one");
   const ig = me.instagram_business_account;
-  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end ? new Date(end).toISOString() : null };
+  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end ? new Date(end).toISOString() : null, may };
   Object.defineProperty(page, "token", { value: own });       /* hidden: it can't slip into a log line or an answer */
   PAGES.set(tok, { at: Date.now(), page });
   return page;
 }
 export const forgetPages = () => PAGES.clear();
+
+/* the permissions the key would need for a network and does not have. Meta did not say: none. */
+const NEEDS = {
+  facebook: ["pages_read_engagement", "pages_manage_posts"],
+  instagram: ["pages_read_engagement", "instagram_basic", "instagram_content_publish"]
+};
+export const lacks = (page, network) => page.may ? NEEDS[network].filter(p => !page.may.includes(p)) : [];
 
 /* AUTOPOST = facebook,instagram — one of them, both, or "on" for both. Anything else means off. */
 export function switchedOn(e) {

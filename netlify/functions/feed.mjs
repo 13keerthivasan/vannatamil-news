@@ -19,7 +19,8 @@
      YT_API_KEY       recommended. With it the videos come from YouTube's official API: your
                       entire back catalogue, and it keeps working when YouTube's public list,
                       which is used without a key (latest 15 uploads), is down.
-     FB_TOKEN         the business's permanent key — see SOCIAL-SETUP.md, part 4
+     FB_TOKEN         not needed: the channel connects Facebook and Instagram itself, in the newsroom's
+                      settings (connect.mjs). Set here, the key works too — see SOCIAL-SETUP.md, part 4
      FB_PAGE_ID       optional — only if the key was given several Pages
      IG_USER_ID       optional — found from the token, if Instagram is linked to the Page
      IG_TOKEN         optional — defaults to FB_TOKEN, which is normally correct
@@ -34,6 +35,7 @@
 
 import { env, scrub, get, youtube, videosIn, pageOf } from "../lib/common.mjs";
 import { remember, recall } from "../lib/keep.mjs";
+import { linked } from "../lib/link.mjs";
 
 /* numeric env that respects 0 — `Number(x) || d` would turn a deliberate 0 back into d */
 function num(e, k, d) {
@@ -151,6 +153,7 @@ async function buildFeed(e) {
   const ttl   = Math.max(0, num(e, "CACHE_SECONDS", 900)) * 1000;
 
   if (MEM.body && Date.now() - MEM.at < MEM.ttl) return MEM;
+  e = await linked(e);                                       /* the key the channel saved in the newsroom */
 
   const names = ["youtube", "facebook", "instagram"];
   const settled = await Promise.allSettled([

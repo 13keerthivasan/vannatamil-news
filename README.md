@@ -12,6 +12,7 @@ vannatamil-news/
 │   ├── functions/
 │   │   ├── feed.mjs             pulls your YouTube / Instagram / Facebook posts
 │   │   ├── share.mjs            gives each story its own headline and photo when shared
+│   │   ├── connect.mjs          keeps the Facebook and Instagram token the owner enters in the newsroom
 │   │   ├── autopost.mjs         timer: posts new YouTube videos to Facebook and Instagram
 │   │   └── autopost-status.mjs  tells the newsroom's Settings page how that is going
 │   └── lib/                     code the functions share
@@ -51,7 +52,7 @@ To move to another Supabase account one day:
 3. **Edge Functions → Deploy a new function** → name `team` → paste `supabase/functions/team/index.ts`.
 4. **Authentication → Users → Add user** → the owner's address and a password, **Auto confirm** ticked.
 5. Put the new project's URL and publishable key into `public/index.html` (`CONFIG.supabase`)
-   and `netlify/functions/share.mjs` (`SB_URL`, `SB_KEY`). Stories and pictures move separately.
+   and `netlify/lib/common.mjs` (`SUPABASE`). Stories and pictures move separately.
 
 The database copies the Netlify feed by itself every 15 minutes, so
 older posts stay on the site after YouTube stops listing them. No keys are needed.
@@ -60,16 +61,13 @@ To take one post off the site, tick `hidden` on its row in the `social_posts` ta
 
 ## Turn on everything else
 
-Netlify → your project → **Project configuration → Environment variables → Add a variable**,
-then **Deploys → Trigger deploy** so the function picks them up:
+**YouTube:** Netlify → your project → **Project configuration → Environment variables → Add a
+variable** → `YT_API_KEY`, then **Deploys → Trigger deploy**. It is free and brings every video you've
+uploaded, without gaps when YouTube's public feed is down. How to get it: `SOCIAL-SETUP.md`, part 3.
 
-| Variable | What for |
-|---|---|
-| `YT_API_KEY` | do this first, it is free: every video you've uploaded, and no gaps when YouTube's public feed is down |
-| `FB_TOKEN` | one permanent key of the business — shows your Facebook **and** Instagram posts |
-| `AUTOPOST` | `facebook,instagram` — new YouTube videos are posted there by themselves |
-
-How to get each value: see `SOCIAL-SETUP.md` (automatic posting is part 7).
+**Facebook and Instagram:** nothing to do in Netlify. The newsroom's owner signs in on the website and
+opens **Settings → Facebook and Instagram**. The four steps stand there, in Tamil and English. After that
+the posts from both appear on the site, and new YouTube videos are posted there by themselves.
 
 ## Admin
 

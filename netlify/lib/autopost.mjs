@@ -1,5 +1,5 @@
 /* The work behind netlify/functions/autopost.mjs, kept apart from Netlify so that it can be tested. */
-import { cut, graph, pageOf, youtube, videosIn, switchedOn, NETWORKS } from "./common.mjs";
+import { cut, env, graph, lacks, pageOf, youtube, videosIn, switchedOn, NETWORKS } from "./common.mjs";
 
 const HOURS = 12;                                   /* older news is not worth sending any more */
 const TRIES = 5;                                    /* then a video is left alone */
@@ -13,7 +13,7 @@ const key = (n, id) => "v/" + n + "/" + id;
    token, permission, limit, account: nothing will get through, so stop. video, network: only this one. */
 export function reason(err) {
   const c = err && err.code;
-  if (["notoken", "notpage", "noaccount", "expires", "network"].includes(c)) return c;
+  if (["notoken", "notpage", "noaccount", "expires", "permission", "network"].includes(c)) return c;
   if (c === 190 || c === 102 || c === 463 || c === 467) return "token";
   if (c === 3 || c === 10 || (c >= 200 && c <= 299)) return "permission";
   if (c === 4 || c === 17 || c === 32 || c === 613 || (c === 9 && err.sub === 2207042)) return "limit";
@@ -81,8 +81,8 @@ export async function autopost(e, store, opt) {
   for (const n of NETWORKS) if (!on.includes(n)) await store.delete("on/" + n);
   if (!on.length) return {};
 
-  let videos = null;
-  try { videos = await youtube(e, 50, o.listMs); if (videos.warn) o.log("autopost:", videos.warn); }
+  let videos = o.videos || null;                              /* given: only look at the accounts, see connect.mjs */
+  if (!videos) try { videos = await youtube(e, 50, o.listMs); if (videos.warn) o.log("autopost:", videos.warn); }
   catch (err) {
     /* the website may have had more luck in the last few minutes: its copy of the list is as good */
     videos = o.saved ? await o.saved() : null;
@@ -97,6 +97,8 @@ export async function autopost(e, store, opt) {
       const page = await pageOf(e); note.until = page.until;
       if (n === "instagram" && !page.ig) throw Object.assign(new Error("no Instagram account is linked to the Page"), { code: "noaccount" });
       note.name = n === "facebook" ? page.name : "@" + page.ig.username;
+      const lacking = lacks(page, n);
+      if (lacking.length) throw Object.assign(new Error("the key lacks " + lacking.join(", ")), { code: "permission" });
       if (videos) await one(n, page, note); else note.problem = "youtube";
     } catch (err) {
       note.problem = reason(err);
@@ -147,12 +149,12 @@ export async function autopost(e, store, opt) {
   }
 }
 
-/* for the newsroom page: no ids, no tokens, no raw error texts */
+/* for the newsroom page: no ids, no tokens, no raw error texts. linked: there is a key to work with. */
 export async function status(e, store) {
-  const on = switchedOn(e), out = {};
+  const on = switchedOn(e), names = e.NAMES || {}, out = { linked: !!env(e, "FB_TOKEN") };
   for (const n of NETWORKS) {
     const l = on.includes(n) ? await store.get("last/" + n, { type: "json" }).catch(() => null) : null;
-    out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null, until: (l && l.until) || null };
+    out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || names[n] || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null, until: (l && l.until) || null };
   }
   return out;
 }
