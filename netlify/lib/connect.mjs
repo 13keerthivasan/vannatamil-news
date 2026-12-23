@@ -28,16 +28,24 @@ export async function connect(e, jwt, ask, link, posts, now = Date.now()) {
   const save = value => write({ ...was, ...value, at }, link);
   const answer = async extra => [200, { ok: true, ...extra, ...(await status(await linked(e, link), posts)) }];
 
-  if (ask.action === "connect") {
+  /* "login": somebody said yes in Facebook's own window, and what comes back speaks for that person. The site takes
+     only the Page's own key from it and forgets the rest. "connect": a permanent key, made at Meta and pasted. */
+  if (ask.action === "login" || ask.action === "connect") {
+    const login = ask.action === "login", said = String(ask.key || "");
     /* people copy more than the key: quotes, line breaks, the word in front of it */
-    const key = (String(ask.key || "").replace(/[\s"'`]+/g, "").match(/^(?:FB_TOKEN|[Bb]earer|[:=])*(EAA[\w-]{30,1500})[.,;]*$/) || [])[1];
-    if (!key) return [400, { error: "badkey" }];
+    let key = login ? (said.match(/^[\w.|~+/=-]{30,2000}$/) || [])[0]
+      : (said.replace(/[\s"'`]+/g, "").match(/^(?:FB_TOKEN|[Bb]earer|[:=])*(EAA[\w-]{30,1500})[.,;]*$/) || [])[1];
+    if (!key) return [400, { error: login ? "nologin" : "badkey" }];
     let page;
     forgetPages();                                  /* perhaps something was put right at Meta a minute ago */
-    try { page = await pageOf({ ...e, FB_TOKEN: key }); }
-    catch (err) {
+    try {
+      page = await pageOf({ ...e, FB_TOKEN: key });
+      if (login) page = await pageOf({ ...e, FB_TOKEN: key = page.token });
+      if (login) forgetPages();                     /* the person's own key ends here */
+      if (page.short) return [400, { error: "expires" }];
+    } catch (err) {
       const why = reason(err);
-      return [why === "network" ? 502 : 400, why === "video" ? { error: "other", text: scrub(err.message).slice(0, 300) } : { error: why }];
+      return [why === "network" ? 502 : 400, why === "video" ? { error: "other", text: scrub(err.message).slice(0, 300) } : { error: login && why === "notpage" ? "nopage" : why }];
     }
     const missing = [...new Set(NETWORKS.flatMap(n => lacks(page, n)))];
     const names = { facebook: page.name, instagram: page.ig ? "@" + page.ig.username : "" };

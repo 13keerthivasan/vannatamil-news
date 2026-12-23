@@ -91,8 +91,8 @@ YouTube key soon: it brings the full back catalogue, and YouTube's public feed h
 unreliable since December 2026 (`SOCIAL-SETUP.md`, part 3).
 
 Facebook and Instagram are connected on the website itself: **Newsroom → Settings → Facebook and
-Instagram**. Only the owner of the newsroom can do it, and the steps stand right there. It shows the
-posts of both on the site and posts new videos to both.
+Instagram → Connect with Facebook**. Only the owner of the newsroom can do it, and what is needed the first
+time stands beside the button. It shows the posts of both on the site and posts new videos to both.
 
 `index.html` already points at `/api/feed`. Skip the connector entirely and the
 site still works — the wall shows saved posts, or follow cards if there are none.
@@ -124,7 +124,7 @@ above. It belongs only in server-side environment variables.
 
 Three things worth knowing:
 
-- The Facebook and Instagram token is kept in the site's own store at Netlify. No visitor, no member of the
+- The key for the Facebook Page and Instagram is kept in the site's own store at Netlify. No visitor, no member of the
   team and not even the Settings page can read it back.
 - Passwords are handled by Supabase Auth and never touch the page beyond the login form.
 - A signed-in session is stored in the browser and refreshes itself. Sign out on shared computers.
