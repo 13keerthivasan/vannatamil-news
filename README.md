@@ -16,6 +16,7 @@ vannatamil-news/
 │   │   └── autopost-status.mjs  tells the newsroom's Settings page how that is going
 │   └── lib/                     code the functions share
 └── supabase/
+    ├── newsroom.sql             the newsroom database: only for a new Supabase project
     ├── save-netlify-feed.sql    run once: keeps a copy of those posts in Supabase
     └── functions/team/index.ts  the Team page's server part, runs in Supabase
 ```
@@ -36,14 +37,23 @@ Keep this folder structure exactly as it is.
 5. Open `https://<your-site>.netlify.app/api/feed` — you should see JSON with
    `"youtube":{"ok":true,...}`. That is your videos arriving, with no keys set.
 
-## Save the posts in Supabase (once)
+## The database (already done)
 
-1. Open the project in the Supabase dashboard. If it says **paused**, press
-   **Resume project** and wait until it is ready.
-2. **SQL Editor → New query** → paste all of `supabase/save-netlify-feed.sql` → **Run**.
-3. The result should say `"ok": true` and how many posts were saved.
+The site uses the Supabase project `vannatamil-news` in the organisation
+**vannatamil Org**. Both setup files have been run there; there is nothing to do.
 
-From then on the database copies the Netlify feed by itself every 15 minutes, so
+To move to another Supabase account one day:
+
+1. Create a project there, region **South Asia (Mumbai)**.
+2. **SQL Editor → New query** → paste `supabase/newsroom.sql` with the owner's address at
+   the end → **Run**. Then the same with `supabase/save-netlify-feed.sql`; its result
+   should say `"ok": true` and how many posts were saved.
+3. **Edge Functions → Deploy a new function** → name `team` → paste `supabase/functions/team/index.ts`.
+4. **Authentication → Users → Add user** → the owner's address and a password, **Auto confirm** ticked.
+5. Put the new project's URL and publishable key into `public/index.html` (`CONFIG.supabase`)
+   and `netlify/functions/share.mjs` (`SB_URL`, `SB_KEY`). Stories and pictures move separately.
+
+The database copies the Netlify feed by itself every 15 minutes, so
 older posts stay on the site after YouTube stops listing them. No keys are needed.
 The newsroom page shows how many are saved and when it last ran, with a **Copy now** button.
 To take one post off the site, tick `hidden` on its row in the `social_posts` table.
