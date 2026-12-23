@@ -8,7 +8,7 @@
 
    ENVIRONMENT VARIABLES (Netlify → Project configuration → Environment variables, then deploy again)
      AUTOPOST   facebook,instagram     which ones to post to. Not set: nothing is ever posted.
-     FB_TOKEN   the long-lived Page token, with permission to post — see SOCIAL-SETUP.md, part 7
+     FB_TOKEN   the business's permanent key, with permission to post — see SOCIAL-SETUP.md, parts 4 and 7
 
    Netlify runs this on the published site only, never on a preview. To start it by hand:
    Netlify → Functions → autopost → Run now.

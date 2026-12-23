@@ -19,8 +19,8 @@
      YT_API_KEY       recommended. With it the videos come from YouTube's official API: your
                       entire back catalogue, and it keeps working when YouTube's public list,
                       which is used without a key (latest 15 uploads), is down.
-     FB_TOKEN         long-lived PAGE token (not a user token)
-     FB_PAGE_ID       optional — found from the token
+     FB_TOKEN         the business's permanent key — see SOCIAL-SETUP.md, part 4
+     FB_PAGE_ID       optional — only if the key was given several Pages
      IG_USER_ID       optional — found from the token, if Instagram is linked to the Page
      IG_TOKEN         optional — defaults to FB_TOKEN, which is normally correct
      GRAPH_VERSION    optional — default v23.0. Bump when Meta deprecates.
@@ -59,9 +59,7 @@ async function getJSON(url) {
    Access is granted automatically for every permission and covers people who
    hold a role on the app, which is you. */
 async function facebook(e, limit, gv) {
-  const tok = env(e, "FB_TOKEN");
-  if (!tok) throw new Error("FB_TOKEN not set");
-  const id = env(e, "FB_PAGE_ID") || (await pageOf(e)).id;
+  const page = await pageOf(e), tok = page.token, id = page.id;
   const fields = "id,message,story,created_time,permalink_url,full_picture,"
     + "attachments{media_type,url,unshimmed_url,media{image{src}}}";
   const max = Math.max(limit, num(e, "FB_MAX", 100));
@@ -96,15 +94,15 @@ async function facebook(e, limit, gv) {
 /* ── Instagram media ──────────────────────────────────────────────────────
    Instagram Graph API. Basic Display was retired on 4 Dec 2024, so this needs
    a Business/Creator account linked to the Facebook Page, authenticated with
-   the same Page token.
+   the same key.
 
    No App Review needed here either: your server fetches with your own token,
    so site visitors never authorise the app. Pages through the full media
    history up to IG_MAX. */
 async function instagram(e, limit, gv) {
-  const tok = env(e, "IG_TOKEN", env(e, "FB_TOKEN"));
-  if (!tok) throw new Error("FB_TOKEN not set");
-  const id = env(e, "IG_USER_ID") || ((await pageOf(e)).ig || {}).id;
+  const own = env(e, "IG_TOKEN"), known = env(e, "IG_USER_ID");
+  const page = own && known ? null : await pageOf(e);
+  const tok = own || page.token, id = known || (page.ig || {}).id;
   if (!id) throw new Error("the Page has no linked Instagram account, and IG_USER_ID is not set");
   const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,"
     + "children{media_url,media_type,thumbnail_url}";
