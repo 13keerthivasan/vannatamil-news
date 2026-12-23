@@ -3,6 +3,8 @@
 --
 -- Every 15 minutes the database reads https://vannatamilnews.netlify.app/api/feed
 -- and saves each YouTube / Facebook / Instagram post exactly as Netlify sends it.
+-- (The same data as https://vannatamil.news/api/feed. Netlify's own address is used
+-- on purpose: it goes on working whatever happens to the domain.)
 -- YouTube's public feed only ever lists the latest 15 videos; from here on, every
 -- post that passes through is kept.
 --
