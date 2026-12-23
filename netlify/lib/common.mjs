@@ -53,23 +53,24 @@ export async function youtubeApi(ch, key, max) {
   return out.slice(0, max);
 }
 
-/* A channel's latest 15 uploads from YouTube's public list: no key, nothing to expire. The list exists under
-   two addresses. Since December 2026 both answer "503, unavailable" every now and then, for every channel:
-   ask them in turn, up to four times. No new try starts after ms, which keeps all of it under ten seconds. */
-export async function youtubeRss(ch, ms = 5000) {
-  const list = "https://www.youtube.com/feeds/videos.xml?";
+/* A channel's latest 15 uploads from YouTube's public list: no key, nothing to expire. Since December 2026
+   it answers "503, unavailable" most of the time, for every channel. Measured on the 23rd: one try in five gets
+   through, and a try takes a tenth of a second. So: ask again and again for ms, which gets through nine times
+   in ten. Every fourth try goes to the second address of the same list, in case only the first one is down. */
+export async function youtubeRss(ch, ms = 5500) {
+  const list = "https://www.youtube.com/feeds/videos.xml?", began = Date.now();
   const byChannel = list + "channel_id=" + encodeURIComponent(ch), byUploads = list + "playlist_id=" + encodeURIComponent(uploads(ch));
-  const began = Date.now();
-  let why = "";
-  for (const [pause, url] of [[0, byChannel], [300, byUploads], [900, byChannel], [1800, byUploads]]) {
-    if (pause && Date.now() + pause - began > ms) break;
-    if (pause) await new Promise(r => setTimeout(r, pause));
-    const res = await get(url, 4000).catch(() => null);
-    if (!res) { why = "did not answer"; continue; }
-    if (!res.ok) { why = "returned HTTP " + res.status; continue; }
-    const videos = readRss(await res.text().catch(() => ""));
-    if (videos.length) return videos;
-    why = "returned no videos — check YT_CHANNEL_ID";
+  let why = "", empty = 0;
+  for (let n = 1; empty < 2; n++) {
+    const res = await get(n % 4 ? byChannel : byUploads, 4000).catch(() => null);
+    if (res && res.ok) {
+      const videos = readRss(await res.text().catch(() => ""));
+      if (videos.length) return videos;
+      why = "returned no videos — check YT_CHANNEL_ID"; empty++;
+    } else why = res ? "returned HTTP " + res.status : "did not answer";
+    const pause = Math.min(600, 200 + n * 40);
+    if (Date.now() + pause - began > ms) break;
+    await new Promise(r => setTimeout(r, pause));
   }
   throw new Error("channel feed " + why);
 }
@@ -92,15 +93,16 @@ function readRss(xml) {
 }
 
 /* The newest uploads, up to max: the official API where there is a key, the public list where there is none
-   or where the API does not answer. In that last case .warn says why, and the list is only 15 long. */
-export async function youtube(e, max) {
+   or where the API does not answer. In that last case .warn says why, and the list is only 15 long.
+   ms: how long to keep trying. The last try may take 4 seconds more. */
+export async function youtube(e, max, ms = 5500) {
   const ch = env(e, "YT_CHANNEL_ID", CHANNEL), key = env(e, "YT_API_KEY");
-  if (!key) return youtubeRss(ch);
+  if (!key) return youtubeRss(ch, ms);
   const began = Date.now();
   try { return await youtubeApi(ch, key, max); }
   catch (err) {
     const warn = "YT_API_KEY did not work: " + scrub(err && err.message);
-    try { return Object.assign(await youtubeRss(ch, 5000 - (Date.now() - began)), { warn }); }
+    try { return Object.assign(await youtubeRss(ch, ms - (Date.now() - began)), { warn }); }
     catch (_) { throw new Error(warn); }
   }
 }

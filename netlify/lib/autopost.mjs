@@ -75,14 +75,14 @@ const NET = {
      v/<network>/<video>   what happened to each video, so that none is posted twice
      last/<network>        the latest result, for the newsroom page */
 export async function autopost(e, store, opt) {
-  const o = Object.assign({ now: Date.now(), ms: 21000, log: console.error }, opt);
+  const o = Object.assign({ now: Date.now(), ms: 21000, listMs: 8000, log: console.error }, opt);
   const stop = Date.now() + o.ms, on = switchedOn(e);
   /* switched off: forget since when, so that switching it on again does not send what came in between */
   for (const n of NETWORKS) if (!on.includes(n)) await store.delete("on/" + n);
   if (!on.length) return {};
 
   let videos = null;
-  try { videos = await youtube(e, 50); if (videos.warn) o.log("autopost:", videos.warn); }
+  try { videos = await youtube(e, 50, o.listMs); if (videos.warn) o.log("autopost:", videos.warn); }
   catch (err) {
     /* the website may have had more luck in the last few minutes: its copy of the list is as good */
     videos = o.saved ? await o.saved() : null;
