@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@300;400;500;600;700&display=swap">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsMediaOrganization","name":"Vannatamil News","alternateName":"வண்ணதமிழ் நியூஸ்","url":"https://vannatamil.news/","logo":"https://vannatamil.news/logo.png","email":"info@vannatamil.news","telephone":"+91-8015007158","foundingDate":"2021","inLanguage":"ta","parentOrganization":{"@type":"Organization","name":"AS Computer & CCTV"},"address":{"@type":"PostalAddress","streetAddress":"Mangalampettai","addressLocality":"Vriddhachalam","addressRegion":"Tamil Nadu","postalCode":"606104","addressCountry":"IN"},"sameAs":["https://www.youtube.com/@vannatamilnews","https://www.facebook.com/profile.php?id=61586921304748","https://www.instagram.com/vannatamilnews"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsMediaOrganization","name":"Vannatamil News","alternateName":"வண்ணதமிழ் நியூஸ்","url":"https://vannatamil.news/","logo":"https://vannatamil.news/logo.png","email":"vannatamilcom@gmail.com","telephone":"+91-8015007158","foundingDate":"2021","inLanguage":"ta","parentOrganization":{"@type":"Organization","name":"AS Computer & CCTV"},"address":{"@type":"PostalAddress","streetAddress":"Mangalampettai","addressLocality":"Vriddhachalam","addressRegion":"Tamil Nadu","postalCode":"606104","addressCountry":"IN"},"sameAs":["https://www.youtube.com/@vannatamilnews","https://www.facebook.com/profile.php?id=61586921304748","https://www.instagram.com/vannatamilnews"]}</script>
 
 <style>
   :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -698,7 +698,7 @@ const CONFIG = {
     name:"Vannatamil News", nameTa:"வண்ணதமிழ் நியூஸ்",
     domain:"vannatamil.news", founded:2021,
     url:"https://vannatamilnews.netlify.app",   /* where this site is published: previews take their posts and share links from here */
-    email:"info@vannatamil.news", adEmail:"admin@vannatamil.news",
+    email:"vannatamilcom@gmail.com", adEmail:"vannatamilcom@gmail.com",
     phone:"+91 8015007158", phoneRaw:"918015007158",
     whatsapp:"919791067553",
     telegram:"",                        /* ← your t.me/ channel name, e.g. "vannatamilnews" */
@@ -1018,7 +1018,8 @@ const ICO={
  mail:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
  phone:'<path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
  pin:'<path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
- chev:'<path d="m9 6 6 6-6 6"/>'
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
 };
 const sv=k=>`<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
 const chev=`<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${ICO.chev}</svg>`;
@@ -1712,7 +1713,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-23.4";
+const BUILD="2026-12-24.1";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -1830,6 +1831,18 @@ const SB={
   const j=res.json()||{};
   if(!res.ok||j.error)throw new Error(dbSays(j.error||j.message||j.msg||("HTTP "+res.status)));
   return j;
+ },
+ /* Facebook and Instagram: this site's own server checks the token with Meta and keeps it (netlify/functions/connect.mjs) */
+ async social(ask){
+  await this.fresh();
+  const go=()=>timedFetch("/api/connect",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+this.token},body:JSON.stringify(ask)},45000)
+    .catch(()=>{throw new Error(t("upNetwork"))});
+  let r=await go();
+  if(r.status===401&&this.refresh&&await this.doRefresh())r=await go();
+  const j=r.json()||{};
+  if(r.ok&&j.ok)return j;
+  const why=j.error||"store";
+  throw new Error(why==="signin"?t("upSignIn"):why==="database"?t("netDown"):why==="other"?t("cnEother")+" "+(j.text||"HTTP "+r.status):t(T["cnE"+why]?"cnE"+why:"cnEstore"));
  },
  rpc(fn,args){return this.api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})})},
  setRole(email,role){return this.rpc("team_set_role",{p_email:email,p_role:role})},
@@ -2069,6 +2082,12 @@ async function loadSiteSettings(){
 .arow h4{font-size:16.5px;font-weight:600;line-height:1.36;margin-bottom:6px}
 .arow .m{font:400 12px/1.5 var(--f-body);color:var(--muted);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .fld input:placeholder-shown{text-overflow:ellipsis}
+.pw{position:relative}
+.fld .pw input{padding-inline-end:52px}
+.pw input::-ms-reveal{display:none}
+.eye{position:absolute;inset-inline-end:1px;top:1px;width:48px;height:48px;display:grid;place-items:center;color:var(--muted);transition:color .15s}
+.eye:hover,.eye:focus-visible{color:var(--accent)}
+.eye svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .pill{display:inline-block;white-space:nowrap;font:600 9.5px/1 var(--f-body);letter-spacing:.15em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor}
 .pill.live{color:var(--ok)}
 .pill.draft{color:var(--muted)}
@@ -2117,12 +2136,51 @@ async function loadSiteSettings(){
 .adprev.busy{opacity:.55}
 .upmsg{align-self:center}.upmsg.ok{color:var(--ok)}.upmsg.bad{color:var(--live)}
 .adprev .ph{font:500 12.5px/1.4 var(--f-body);color:var(--muted);padding:16px;text-align:center}
+.cn{margin-top:44px}
+.cn .lead{font-size:14.5px;line-height:1.65;color:var(--muted);margin-bottom:6px;text-wrap:balance}
+.cn .note{margin:14px 0 6px}
+.cn .arow{align-items:start}
+.cn .arow p{margin-top:8px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.steps{list-style:none;margin:26px 0 24px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:26px 36px;counter-reset:step}
+@media (min-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){.steps{grid-template-columns:minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,1.4fr)}}
+.steps>li{border-top:1px solid var(--ink);padding-top:14px;font-size:14.5px;line-height:1.75;color:var(--ink-2);text-wrap:pretty}
+.steps h3{display:flex;gap:10px;align-items:baseline;font-size:17.5px;line-height:1.35;margin-bottom:9px;color:var(--ink)}
+.steps h3::before{counter-increment:step;content:counter(step);font:600 17px/1 var(--f-body);color:var(--accent)}
+.steps b{font-weight:600;color:var(--ink)}
+.steps a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.steps ul{list-style:none;margin:6px 0 0;padding:0}
+.steps li li{padding:5px 0;border-top:1px solid var(--rule-2);line-height:1.6}
+.steps code{font:500 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 6px;background:var(--sunken);border:1px solid var(--rule);white-space:nowrap}
+.steps .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.steps .hint{display:block;margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.mask:not(:placeholder-shown){-webkit-text-security:disc}
+fieldset.fld{border:0;margin-inline:0;padding:0;min-width:0}
+fieldset.fld legend{padding:0;margin-bottom:7px;font:600 10.5px/1 var(--f-body);letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+html[lang="ta"] fieldset.fld legend{letter-spacing:0;font-size:12px}
+.chks{display:flex;gap:20px;height:48px;align-items:center}
+.fld .chks label{display:flex;align-items:center;gap:9px;font:400 15px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}
+html[lang="ta"] .fld .chks label{font-size:15px}
+.teamadd .fld .chks input{width:17px;height:17px;margin:0;flex-shrink:0;accent-color:var(--accent)}
+.cn>.hint{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:-6px}
 .teamadd{display:flex;flex-wrap:wrap;gap:0 18px;align-items:flex-end}
 .teamadd .fld input,.teamadd .fld select,.teamadd .sbtn{height:48px;box-sizing:border-box}.teamadd .fld select{padding-block:0;line-height:46px}.teamadd .sbtn{padding-block:0!important;display:inline-flex;align-items:center}
 @media (max-width:700px){.two,.trio{grid-template-columns:minmax(0,1fr)}.arow{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 const ADM={rows:[],msg:null,kind:"",busy:false};
+/* a password box with an eye in it: press it to see what you typed. All boxes on the page follow. */
+const PW={on:false};
+const pwEye=()=>`<svg viewBox="0 0 24 24">${ICO.eye}${PW.on?'<path d="m4.5 4.5 15 15"/>':""}</svg>`;
+const pwBox=(id,attrs)=>`<div class="pw"><input id="${id}" type="${PW.on?"text":"password"}" data-pw ${attrs} autocapitalize="off" autocorrect="off" spellcheck="false" required>
+       <button class="eye" type="button" data-eye aria-controls="${id}" aria-label="${esc(t(PW.on?"pwHide":"pwShow"))}" title="${esc(t(PW.on?"pwHide":"pwShow"))}">${pwEye()}</button></div>`;
+function showPw(on){
+ PW.on=on;
+ document.querySelectorAll("[data-pw]").forEach(e=>{const at=[e.selectionStart,e.selectionEnd]; e.type=on?"text":"password"; if(e===document.activeElement)try{e.setSelectionRange(at[0],at[1])}catch(x){}});
+ document.querySelectorAll("[data-eye]").forEach(b=>{b.innerHTML=pwEye(); b.title=t(on?"pwHide":"pwShow"); b.setAttribute("aria-label",b.title)});
+}
+document.addEventListener("mousedown",e=>{if(e.target.closest("[data-eye]"))e.preventDefault()});      /* the cursor stays in the box */
+document.addEventListener("click",e=>{if(e.target.closest("[data-eye]"))showPw(!PW.on)});
 const CATIDS=CATS.map(c=>c.id);
 function slugify(s){                               /* a Tamil headline has no plain-letter form: it gets post-… */
  const b=cleanSlug(s);
@@ -2175,7 +2233,7 @@ V.adminLogin=function(){
      <div class="fld"><label for="lg-email">${esc(t("email"))}</label>
        <input id="lg-email" type="email" name="email" autocomplete="username" required></div>
      <div class="fld"><label for="lg-pass">${esc(t("password"))}</label>
-       <input id="lg-pass" type="password" name="password" autocomplete="current-password" required></div>
+       ${pwBox("lg-pass",'name="password" autocomplete="current-password"')}</div>
      <button class="sbtn pri" type="submit" id="lg-go" style="width:100%;padding:13px">${esc(t("signIn"))}</button>
    </form>
    <p class="hint" style="margin-top:18px;color:var(--muted);font-size:12.5px;line-height:1.6">
@@ -2197,23 +2255,91 @@ function syncLine(){
 const autoDays=x=>x.on&&x.until?Math.floor((Date.parse(x.until)-Date.now()-SB.skew)/864e5):Infinity;
 const autoEnd=x=>t("apUntil").replace("{d}",fmtDate(new Date(x.until)));
 const autoBad=x=>!x.on?"":x.problem?t("apP"+x.problem):x.checked&&Date.now()+SB.skew-Date.parse(x.checked)>65*60000?t("apLate"):autoDays(x)<14?autoEnd(x):"";
+const autoAsks=/^(notoken|notpage|expires|token|permission)$/;      /* a new token puts these right */
 function autoCard(){
  const a=ADM.auto; if(!a)return "";
- const ks=["facebook","instagram"], on=ks.some(k=>a[k].on);
- return `<div style="margin-top:44px"><div class="eyebrow" style="margin-bottom:14px"><h2>${esc(t("apT"))}</h2></div>
-  <p style="font-size:14.5px;line-height:1.65;color:var(--muted);text-wrap:balance">${esc(t(on?"apOnD":"apOffD")).replace("SOCIAL-SETUP.md",'<span style="white-space:nowrap">$&</span>')}</p>
-  ${on?ks.map(k=>{
+ const ks=["facebook","instagram"], on=ks.some(k=>a[k].on), god=SB.isGod(), n=ADM.cn;
+ const form=god&&(!a.linked||ADM.redo||ks.some(k=>a[k].on&&autoAsks.test(a[k].problem)));
+ return `<div class="cn"><div class="eyebrow" style="margin-bottom:14px"><h2>${esc(t("cnT"))}</h2></div>
+  <p class="lead">${esc(t(!a.linked?"cnIntro":on?"apOnD":"cnIdle"))}${a.linked?"":" "+esc(t(god?"cnWho":"cnGod"))}</p>
+  ${n?`<div class="note ${n.k}" role="${n.k==="err"?"alert":"status"}">${esc(n.m)}</div>`:""}
+  ${a.linked?`<div class="arows">${ks.map(k=>{
    const x=a[k], bad=autoBad(x), p=x.posted&&/^https:/.test(x.posted.url||"")?x.posted:null;
    return `<div class="arow"><div>
      <h4 style="font-family:var(--f-body)">${SRC[k].n}</h4>
      <div class="m"><span class="pill ${x.on?"live":"draft"}">${esc(t(x.on?"apOn":"apOff"))}</span>
        ${x.name?`<span>${esc(x.name)}</span>`:""}
        ${x.on?`${x.name?'<span class="sep"></span>':""}<span class="tnum">${esc(x.checked?t("apSeen")+" "+relTime(x.checked):t("apFirst"))}</span>`:""}</div>
-     ${bad?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--live)">${esc(bad)}</p>`:""}
-     ${!bad&&autoDays(x)<Infinity?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--muted)">${esc(autoEnd(x))}</p>`:""}
-     ${x.on?`<p style="margin-top:8px;font-size:14px;line-height:1.6;color:var(--ink-2)">${p?`${esc(t("apLast"))} ${esc(relTime(p.at))}: ${esc(clip(p.title,110))}`:esc(t("apNone"))}</p>`:""}</div>
-     <div class="abtns">${p?`<a class="sbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t("apOpen"))}</a>`:""}</div></div>`;
-  }).join(""):""}</div>`;
+     ${bad?`<p style="color:var(--live)">${esc(bad)}</p>`:""}
+     ${!bad&&autoDays(x)<Infinity?`<p style="color:var(--muted)">${esc(autoEnd(x))}</p>`:""}
+     ${x.on?`<p>${p?`${esc(t("apLast"))} ${esc(relTime(p.at))}: ${esc(clip(p.title,110))}`:esc(t("apNone"))}</p>`:""}</div>
+     <div class="abtns">${p?`<a class="sbtn" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t("apOpen"))}</a>`:""}
+       ${god?`<button class="sbtn" type="button" data-auto="post" data-k="${k}" data-to="${x.on?"":"1"}">${esc(t(x.on?"cnStop":"cnStart"))}</button>`:""}</div></div>`;
+  }).join("")}</div>
+  ${god?`<div class="abtns" style="margin-top:18px">
+     ${form&&!ADM.redo?"":`<button class="sbtn" type="button" data-auto="redo" aria-expanded="${!!ADM.redo}">${esc(t(ADM.redo?"cnClose":"cnNew"))}</button>`}
+     <button class="sbtn danger" type="button" data-auto="disconnect">${esc(t("cnOff"))}</button></div>`:""}`:""}
+  ${form?cnForm():""}</div>`;
+}
+/* how to get the token, in four steps, and the box for it. The names on Meta's buttons stay in English, as they are there. */
+const CN_NEEDS=["pages_show_list","pages_read_engagement","pages_manage_posts","business_management","instagram_basic","instagram_content_publish","ads_read","ads_management"];
+function cnForm(){
+ const ta=LANG==="ta", go=a=>a.map(x=>`<b>${x}</b>`).join("&nbsp;→ "), out=(u,x)=>`<a href="${u}" target="_blank" rel="noopener">${x}</a>`;
+ const app=out("https://developers.facebook.com/apps/","website1"), biz=out("https://business.facebook.com/settings/","Business settings");
+ const steps=[
+  [t("cn1"),(ta?`${app} செயலியைத் திறந்து, ${go(["Use cases","Manage messaging &amp; content on Instagram","Customize","Permissions and features"])} செல்லுங்கள். <code>ads_read</code>, <code>ads_management</code> அருகில் <b>Add</b> அழுத்துங்கள். பிறகு இடது மெனுவில் ${go(["Publish","Publish"])}.`
+    :`Open the app ${app} and go to ${go(["Use cases","Manage messaging &amp; content on Instagram","Customize","Permissions and features"])}. Press <b>Add</b> beside <code>ads_read</code> and <code>ads_management</code>. Then, in the left menu, ${go(["Publish","Publish"])}.`)
+    +`<span class="hint">${esc(t("cnAds"))}</span>`],
+  [t("cn2"),ta?`${biz} திறந்து, <b>vannatamil</b> வணிகத்தைத் தேர்ந்தெடுங்கள். ${go(["Users","System users","Add"])}. பெயர் <code>vannatamil-website</code>, Role <b>Employee</b>.`
+    :`Open ${biz} and choose the business <b>vannatamil</b>. Go to ${go(["Users","System users","Add"])}. Name <code>vannatamil-website</code>, role <b>Employee</b>.`],
+  [t("cn3"),(ta?`<b>Assign assets</b> அழுத்தி, இந்த மூன்றை மட்டும் தேர்ந்தெடுங்கள்:`:`Press <b>Assign assets</b> and choose only these three:`)
+    +`<ul><li>${go(["Pages","Vannatamilnews","Content"])}</li><li>${go(["Instagram accounts","vannatamilnews","Content"])}</li><li>${go(["Apps","website1","Manage app"])}</li></ul>`],
+  [t("cn4"),(ta?`<b>Generate token</b> அழுத்துங்கள். App <b>website1</b>, expiration <b>Never</b>. இந்த எட்டையும் டிக் செய்யுங்கள்:`:`Press <b>Generate token</b>. App <b>website1</b>, expiration <b>Never</b>. Tick all eight:`)
+    +`<span class="chips">${CN_NEEDS.map(p=>`<code>${p}</code>`).join("")}</span>${esc(t("cnOnce"))}`]];
+ return `<ol class="steps">${steps.map(([h,x])=>`<li><h3>${esc(h)}</h3><div>${x}</div></li>`).join("")}</ol>
+  <form id="cnform" class="teamadd" autocomplete="off" novalidate>
+   <div class="fld" style="flex:1 1 340px"><label for="cn-key">${esc(t("cnKey"))}</label>
+     <input id="cn-key" class="mask" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="EAA…" aria-describedby="cn-hint"></div>
+   <fieldset class="fld"><legend>${esc(t("cnPost"))}</legend><div class="chks">${["facebook","instagram"].map(k=>`<label><input type="checkbox" id="cn-${k}" checked>${SRC[k].n}</label>`).join("")}</div></fieldset>
+   <div class="fld"><button class="sbtn pri" type="submit" data-auto="connect">${esc(t("cnGo"))}</button></div>
+  </form>
+  <p class="hint" id="cn-hint">${esc(t("cnHint"))}</p>`;
+}
+/* the box follows every change, and what is being typed in it stays */
+function paintAuto(){
+ const box=$("#autobox");
+ if(box){
+  const was=Array.from(box.querySelectorAll("input"),e=>[e.id,e.type==="checkbox"?e.checked:e.value]), at=box.contains(document.activeElement)?document.activeElement.id:"";
+  put("#autobox",autoCard());
+  was.forEach(([id,v])=>{const e=document.getElementById(id); if(e){ if(e.type==="checkbox")e.checked=v; else e.value=v }});
+  const f=at&&document.getElementById(at); if(f&&f!==document.activeElement)f.focus({preventScroll:true});
+ }
+ put("#autoline",autoLine());
+}
+async function autoAct(b){
+ const k=b.getAttribute("data-auto"), net=b.getAttribute("data-k"), was=b.textContent;
+ if(b.disabled)return;
+ if(k==="redo"){ ADM.redo=!ADM.redo; ADM.cn=null; paintAuto(); return }
+ if(k==="disconnect"&&!b.classList.contains("armed")){                 /* asks once more, like every delete */
+  b.classList.add("armed"); b.textContent=t("confirmDel");
+  setTimeout(()=>{ if(b.isConnected&&!b.disabled){ b.classList.remove("armed"); b.textContent=was } },4000);
+  return;
+ }
+ const ask={action:k};
+ if(k==="post"){ ask.network=net; ask.on=!!b.getAttribute("data-to") }
+ if(k==="connect"){
+  ask.key=$("#cn-key").value.trim(); ask.post=["facebook","instagram"].filter(n=>$("#cn-"+n).checked);
+  if(!ask.key){ ADM.cn={m:t("cnEmpty"),k:"err"}; paintAuto(); $("#cn-key").focus(); return }
+ }
+ b.disabled=true; b.textContent="…";
+ try{
+  const r=await SB.social(ask); ADM.auto=r; ADM.autoAt=Date.now(); ADM.redo=false;
+  const lost=(r.missing||[]).join(", ");
+  ADM.cn=k==="connect"?(lost?{m:t("cnMiss").replace("{p}",lost),k:"err"}:{m:t(ask.post.length?"cnOk":"cnOkOff"),k:"good"}):k==="disconnect"?{m:t("cnGone"),k:"good"}:null;
+  const i=$("#cn-key"); if(i)i.value="";
+ }catch(e){ ADM.cn={m:String(e.message||e),k:"err"} }
+ finally{ b.disabled=false; b.textContent=was; b.classList.remove("armed") }
+ paintAuto();
 }
 /* the newsroom's first page speaks up only when someone has to do something */
 function autoLine(){
@@ -2467,9 +2593,9 @@ V.adminPassword=function(){
   <form id="pwform">
    <input type="email" autocomplete="username" value="${esc(SB.user&&SB.user.email||"")}" readonly hidden>
    <div class="fld"><label for="pw-1">${esc(t("newPw"))}</label>
-     <input id="pw-1" type="password" autocomplete="new-password" minlength="8" required></div>
+     ${pwBox("pw-1",'autocomplete="new-password" minlength="8"')}</div>
    <div class="fld"><label for="pw-2">${esc(t("newPw2"))}</label>
-     <input id="pw-2" type="password" autocomplete="new-password" minlength="8" required></div>
+     ${pwBox("pw-2",'autocomplete="new-password" minlength="8"')}</div>
    <div class="abtns"><button class="sbtn pri" type="submit" id="pw-go">${esc(t("save"))}</button>
      <a class="sbtn" href="#/admin">${esc(t("back"))}</a></div>
   </form></div></div></div>`;
@@ -2620,6 +2746,7 @@ Object.assign(T,{
  youGod:{ta:"நீங்கள் — முழு அதிகாரம்",en:"You — full control"},
  noRights:{ta:"மாற்ற அனுமதி இல்லை",en:"Only the god admin can change this"},
  changePw:{ta:"கடவுச்சொல்லை மாற்று",en:"Change password"},
+ pwShow:{ta:"கடவுச்சொல்லைக் காட்டு",en:"Show password"}, pwHide:{ta:"கடவுச்சொல்லை மறை",en:"Hide password"},
  newPw:{ta:"புதிய கடவுச்சொல் (குறைந்தது 8 எழுத்துகள்)",en:"New password (8+ characters)"},
  newPw2:{ta:"மீண்டும் உள்ளிடுங்கள்",en:"Type it again"},
  pwShort:{ta:"குறைந்தது 8 எழுத்துகள் வேண்டும்.",en:"Use at least 8 characters."},
@@ -2645,18 +2772,46 @@ Object.assign(T,{
  syncBad:{ta:"Netlify ஊட்டத்தைச் சேமிக்க முடியவில்லை",en:"Couldn't copy the Netlify feed"},
  apT:{ta:"தானியங்கிப் பதிவு",en:"Automatic posting"}, apOn:{ta:"இயங்குகிறது",en:"On"}, apOff:{ta:"நிறுத்தப்பட்டுள்ளது",en:"Off"},
  apOnD:{ta:"YouTube-இல் புதிய வீடியோ பதிவேறினால், அது சுமார் 30 நிமிடங்களுக்குள் இங்கே தானாகப் பதிவாகும்.",en:"A new YouTube video is posted here by itself, within about 30 minutes."},
- apOffD:{ta:"புதிய YouTube வீடியோக்களைத் தானாகவே Facebook, Instagram-இல் பதிவிடலாம். இயக்கும் முறை: SOCIAL-SETUP.md, பகுதி 7.",en:"New YouTube videos can be posted to Facebook and Instagram by themselves. How to switch it on: SOCIAL-SETUP.md, part 7."},
+ cnT:{ta:"Facebook, Instagram இணைப்பு",en:"Facebook and Instagram"},
+ cnIntro:{ta:"ஒருமுறை இணைத்தால் போதும்: புதிய YouTube வீடியோக்கள் அங்கே தானாகப் பதிவாகும்; அங்குள்ள பதிவுகள் இங்கே தோன்றும்.",en:"Connect them once: new YouTube videos are then posted there by themselves, and the posts from there appear on this website."},
+ cnWho:{ta:"பத்து நிமிடங்கள் ஆகும்; Meta-வில் “vannatamil” வணிகத்தின் Full control வேண்டும்.",en:"It takes about ten minutes, and at Meta you need full control of the business “vannatamil”."},
+ cnGod:{ta:"முதன்மை நிர்வாகி மட்டுமே இவற்றை இணைக்க முடியும்.",en:"Only the god admin can connect them."},
+ cnIdle:{ta:"இரண்டும் இணைக்கப்பட்டுள்ளன. இப்போது அங்கே எதுவும் தானாகப் பதிவாகாது.",en:"Both are connected. Nothing is posted there by itself at the moment."},
+ cn1:{ta:"செயலி அமைப்பு",en:"Prepare the app"}, cn2:{ta:"தளத்தின் பயனர்",en:"Create a website user"},
+ cn3:{ta:"மூன்று அனுமதிகள்",en:"Hand it three things"}, cn4:{ta:"டோக்கன் உருவாக்கம்",en:"Make the token"},
+ cnAds:{ta:"விளம்பரங்களைத் தளத்தால் தொட முடியாது: அதற்கு விளம்பரக் கணக்கு எதுவும் கொடுக்கப்படுவதில்லை.",en:"The website still can't touch advertising: it is given no ad account."},
+ cnOnce:{ta:"டோக்கனை உடனே நகலெடுங்கள்: Meta அதை ஒருமுறை மட்டுமே காட்டும்.",en:"Copy the token at once: Meta shows it only this one time."},
+ cnKey:{ta:"படி 4-இல் கிடைத்த டோக்கன்",en:"The token from step 4"}, cnPost:{ta:"புதிய வீடியோக்களைப் பதிவிடு",en:"Post new videos on"},
+ cnHint:{ta:"டோக்கன் தளத்தின் சேவையகத்தில் மட்டுமே வைக்கப்படும். மீண்டும் எங்கும் காட்டப்படாது, இங்கேயும் கூட.",en:"The token is kept on the site's own server. It is never shown again, not even here."},
+ cnGo:{ta:"இணை",en:"Connect"}, cnNew:{ta:"புதிய டோக்கன்",en:"New token"}, cnClose:{ta:"மூடு",en:"Close"}, cnOff:{ta:"இணைப்பை நீக்கு",en:"Disconnect"},
+ cnStart:{ta:"இயக்கு",en:"Switch on"}, cnStop:{ta:"நிறுத்து",en:"Switch off"},
+ cnOk:{ta:"இணைக்கப்பட்டது. இனி பதிவேறும் வீடியோக்கள் தானாகப் பதிவாகும்.",en:"Connected. From now on, every new video is posted by itself."},
+ cnOkOff:{ta:"இணைக்கப்பட்டது. தானியங்கிப் பதிவு நிறுத்தப்பட்டுள்ளது.",en:"Connected. Automatic posting is switched off."},
+ cnMiss:{ta:"இணைக்கப்பட்டது, ஆனால் டோக்கனில் {p} இல்லை. எட்டையும் டிக் செய்து புதியதை உருவாக்கி, மீண்டும் இணையுங்கள்.",en:"Connected, but the token lacks {p}. Make a new one with all eight ticked and connect again."},
+ cnGone:{ta:"இணைப்பு நீக்கப்பட்டது. டோக்கன் தளத்திலிருந்து அழிக்கப்பட்டது.",en:"Disconnected. The token has been deleted from the site."},
+ cnEmpty:{ta:"முதலில் டோக்கனை ஒட்டுங்கள்.",en:"Paste the token first."},
+ cnEbadkey:{ta:"இது Meta-வின் டோக்கன் அல்ல. அது EAA என்று தொடங்கும் ஒரே நீளமான சொல்.",en:"That isn't a token from Meta. It is one long word that starts with EAA."},
+ cnEtoken:{ta:"Meta இந்த டோக்கனை ஏற்கவில்லை. முழுவதுமாக மீண்டும் நகலெடுங்கள், அல்லது படி 4-இல் புதியதை உருவாக்குங்கள்.",en:"Meta does not accept this token. Copy it again in full, or make a new one in step 4."},
+ cnEnotpage:{ta:"டோக்கன் சரி, ஆனால் அதற்குப் பக்கம் ஒப்படைக்கப்படவில்லை. படி 3-ஐச் சரிபார்த்து, ஒரு நிமிடம் கழித்து மீண்டும் “இணை” அழுத்துங்கள்.",en:"The token works, but it has not been given the Page. Check step 3, wait a minute and press Connect again."},
+ cnEexpires:{ta:"இந்த டோக்கன் மூன்று நாட்களுக்குள் நின்றுவிடும். படி 4-இல் expiration “Never” தேர்ந்தெடுத்துப் புதியதை உருவாக்குங்கள்.",en:"This token stops within three days. Make a new one in step 4 with the expiration “Never”."},
+ cnEpermission:{ta:"டோக்கனில் சில அனுமதிகள் இல்லை. படி 4-இல் எட்டையும் டிக் செய்து புதியதை உருவாக்குங்கள்.",en:"The token lacks permissions. Make a new one in step 4 with all eight ticked."},
+ cnEnetwork:{ta:"Meta பதிலளிக்கவில்லை. ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்.",en:"Meta did not answer. Try again in a minute."},
+ cnElimit:{ta:"Meta இப்போது இடைவெளி கேட்கிறது. ஒரு மணி நேரம் கழித்து மீண்டும் முயலுங்கள்.",en:"Meta asks for a pause. Try again in an hour."},
+ cnEblocked:{ta:"Facebook இப்போது இதை அனுமதிக்கவில்லை. காரணத்தை அறிய பக்கத்தைத் திறந்து பாருங்கள்.",en:"Facebook does not allow this at the moment. Open the Page to see why."},
+ cnEowner:{ta:"முதன்மை நிர்வாகி மட்டுமே இதை மாற்ற முடியும்.",en:"Only the god admin can change this."},
+ cnEother:{ta:"Meta மறுத்தது:",en:"Meta refused:"},
+ cnEstore:{ta:"தளத்தின் சேவையகத்தில் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.",en:"The site's server could not save it. Please try again."},
  apSeen:{ta:"கடைசியாகப் பார்த்தது",en:"last checked"}, apFirst:{ta:"15 நிமிடங்களுக்குள் முதல் முறை பார்க்கும்",en:"first check within 15 minutes"},
  apLast:{ta:"கடைசிப் பதிவு,",en:"Last post,"}, apNone:{ta:"இன்னும் எதுவும் பதிவாகவில்லை.",en:"Nothing posted yet."}, apOpen:{ta:"பதிவைப் பார்",en:"See the post"},
  apLate:{ta:"ஒரு மணி நேரத்திற்கு மேல் இயங்கவில்லை. Netlify → Functions → autopost பக்கத்தைப் பாருங்கள்.",en:"It hasn't run for over an hour. Look at Netlify → Functions → autopost."},
- apPnotoken:{ta:"Netlify-இல் FB_TOKEN இல்லை. SOCIAL-SETUP.md, பகுதி 7 பாருங்கள்.",en:"FB_TOKEN is missing in Netlify. See SOCIAL-SETUP.md, part 7."},
+ apPnotoken:{ta:"டோக்கன் இல்லை. அமைப்புகளில் மீண்டும் இணையுங்கள்.",en:"There is no token. Connect again in Settings."},
  moreLives:{ta:"மேலும் நேரலைகள்",en:"More past streams"},
- apPnotpage:{ta:"இந்த டோக்கனுக்கு Facebook பக்கம் ஒதுக்கப்படவில்லை. SOCIAL-SETUP.md, பகுதி 4 பாருங்கள்.",en:"This token has not been given the Facebook Page. See SOCIAL-SETUP.md, part 4."},
- apPexpires:{ta:"இது தற்காலிக டோக்கன்; விரைவில் நின்றுவிடும். SOCIAL-SETUP.md, பகுதி 4-இல் உள்ளபடி நிரந்தர டோக்கன் உருவாக்குங்கள்.",en:"This is a temporary token that will soon stop working. Make the permanent one described in SOCIAL-SETUP.md, part 4."},
- apUntil:{ta:"இந்த டோக்கன் {d} வரை மட்டுமே இயங்கும். அதற்கு முன் புதியதை உருவாக்குங்கள்.",en:"This token works only until {d}. Make a new one before then."},
+ apPnotpage:{ta:"இந்த டோக்கனுக்கு Facebook பக்கம் ஒப்படைக்கப்படவில்லை. அமைப்புகள், படி 3 பாருங்கள்.",en:"This token has not been given the Facebook Page. See Settings, step 3."},
+ apPexpires:{ta:"இது தற்காலிக டோக்கன்; விரைவில் நின்றுவிடும். நிரந்தர டோக்கனை உருவாக்குங்கள்: அமைப்புகள், படி 4.",en:"This is a temporary token that will soon stop working. Make a permanent one: Settings, step 4."},
+ apUntil:{ta:"இந்த டோக்கன் {d} வரை மட்டுமே இயங்கும். அதற்கு முன் புதியதை உருவாக்கி இணையுங்கள்.",en:"This token works only until {d}. Make a new one and connect it before then."},
  apPnoaccount:{ta:"Facebook பக்கத்துடன் Instagram Business அல்லது Creator கணக்கு இணைக்கப்படவில்லை.",en:"No Instagram Business or Creator account is linked to the Facebook Page."},
- apPtoken:{ta:"Facebook இந்த டோக்கனை இனி ஏற்காது. புதிய டோக்கன் உருவாக்கி Netlify-இல் மாற்றுங்கள்.",en:"Facebook no longer accepts the token. Make a new one and replace it in Netlify."},
- apPpermission:{ta:"இந்த டோக்கனுக்குப் பதிவிடும் அனுமதி இல்லை. SOCIAL-SETUP.md, பகுதி 7-இல் உள்ள அனுமதிகளுடன் புதிய டோக்கன் உருவாக்குங்கள்.",en:"The token isn't allowed to post. Make a new one with the permissions listed in SOCIAL-SETUP.md, part 7."},
+ apPtoken:{ta:"Facebook இந்த டோக்கனை இனி ஏற்காது. புதியதை உருவாக்கி இணையுங்கள்: அமைப்புகள், படி 4.",en:"Facebook no longer accepts the token. Make a new one and connect it: Settings, step 4."},
+ apPpermission:{ta:"இந்த டோக்கனுக்குப் பதிவிடும் அனுமதி இல்லை. எட்டு அனுமதிகளுடன் புதியதை உருவாக்குங்கள்: அமைப்புகள், படி 4.",en:"The token isn't allowed to post. Make a new one with all eight permissions: Settings, step 4."},
  apPlimit:{ta:"இப்போதைக்குப் பதிவு வரம்பு முடிந்தது. பிறகு தானாகவே தொடரும்.",en:"The posting limit is used up for now. It carries on by itself later."},
  apPblocked:{ta:"Facebook இப்போது பதிவிட அனுமதிக்கவில்லை. காரணத்தை அறிய பக்கத்தைத் திறந்து பாருங்கள்.",en:"Facebook is blocking posts for now. Open the Page to see why."},
  apPnetwork:{ta:"கடந்த முறை பதில் வரவில்லை. தானாகவே மீண்டும் முயலும்.",en:"There was no answer last time. It tries again by itself."},
@@ -2694,8 +2849,9 @@ async function refreshSync(){
 async function refreshAuto(){
  if(PREVIEW)return;
  await FEED; if(!SHARE.ok)return;
- try{const r=await timedFetch("/api/autopost",{},8000), j=r.ok&&r.json(); if(j&&j.facebook&&j.instagram)ADM.auto=j}catch(e){}
- put("#autobox",autoCard()); put("#autoline",autoLine());
+ const mine=ADM.autoAt;
+ try{const r=await timedFetch("/api/autopost"+(mine?"?after="+mine:""),{},8000), j=r.ok&&r.json(); if(j&&j.facebook&&j.instagram&&ADM.autoAt===mine)ADM.auto=j}catch(e){}
+ paintAuto();
 }
 async function reloadStories(){ await loadArticles(); await loadOlder() }
 
@@ -2707,7 +2863,7 @@ const draftKey=()=>{const i=$("#f-id");return i?DRAFT+(i.value||"new"):null};
 function snapForm(){
  const o={};
  document.querySelectorAll("#view .adm input[id],#view .adm textarea[id],#view .adm select[id]").forEach(e=>{
-  if(e.type==="file"||e.type==="password"||e.id==="f-id")return;
+  if(e.type==="file"||e.dataset.pw!=null||e.id==="f-id")return;
   o[e.id]=e.type==="checkbox"?e.checked:e.value;
  });
  return o;
@@ -2935,15 +3091,21 @@ async function act(b,a,k){
 }
 function bindAdmin(again){
  if($("#autobox")||$("#autoline"))refreshAuto();
+ const ab=$("#autobox");                                    /* it is drawn again and again: one listener for whatever is in it */
+ if(ab){
+  ab.addEventListener("click",e=>{const b=e.target.closest("[data-auto]"); if(b&&b.type!=="submit")autoAct(b)});
+  ab.addEventListener("submit",e=>{e.preventDefault(); autoAct($('[data-auto="connect"]'))});
+ }
  const form=$("#loginform");
  if(form)form.addEventListener("submit",async e=>{
   e.preventDefault();
-  const btn=$("#lg-go"); if(btn){btn.disabled=true;btn.textContent="…"}
+  const btn=$("#lg-go"), em=$("#lg-email").value.trim(), pw=$("#lg-pass").value, open=PW.on;
+  if(btn){btn.disabled=true;btn.textContent="…"}
+  showPw(false);                                             /* so that the browser offers to remember it as a password */
   try{
-   const em=$("#lg-email").value.trim(), pw=$("#lg-pass").value;
    await SB.signIn(em,pw);
    if(SB.isStaff())await refreshAdmin(); ADM.msg=null; paintChrome(); route({top:true,fresh:true});
-  }catch(err){ say(String(err.message||err),"err"); const p=$("#lg-pass"); if(p)p.focus() }
+  }catch(err){ say(String(err.message||err),"err"); const p=$("#lg-pass"); if(p){p.value=pw; showPw(open); p.focus()} }      /* it stays, to be looked at with the eye */
  });
 
  document.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",async()=>{
@@ -3009,9 +3171,10 @@ function bindAdmin(again){
  const pf=$("#pwform");
  if(pf)pf.addEventListener("submit",async e=>{
   e.preventDefault();
-  const a=$("#pw-1").value, b=$("#pw-2").value;
-  if(a.length<8){say(t("pwShort"),"err");return}
-  if(a!==b){say(t("pwMismatch"),"err");return}
+  const a=$("#pw-1").value, b=$("#pw-2").value, again=m=>{say(m,"err"); $("#pw-1").value=a; $("#pw-2").value=b; $("#pw-2").focus()};
+  if(a.length<8){again(t("pwShort"));return}
+  if(a!==b){again(t("pwMismatch"));return}
+  showPw(false);
   try{ await SB.setPassword(a); ADM.msg=t("pwChanged"); ADM.kind="good"; route({top:true,fresh:true}); }
   catch(err){ say(String(err.message||err),"err") }
  });
@@ -3375,7 +3538,7 @@ function route(o){
  let goal=same?(ROUTE.want||y):moved();
  if(!same){
   Object.keys(ASK).forEach(k=>{if(ASK[k]!=="wait")delete ASK[k]}); Object.keys(TRIES).forEach(k=>delete TRIES[k]);
-  ADM.full=null; ADM.noPhoto=null;
+  ADM.full=null; ADM.noPhoto=null; ADM.redo=false; ADM.cn=null; PW.on=false;
   if(!/^#\/admin/.test(here)){ADM.msg=null;ADM.msgFor=null}
   closeDrawer();
  }
