@@ -218,6 +218,10 @@ section{margin-block:52px}
 a:hover .fig img{transform:scale(1.035)}
 .fig.sq{aspect-ratio:1/1}
 .fig.tall{aspect-ratio:4/3}
+/* YouTube's 4:3 thumbnails have black bars above and below the picture. A 16:9 box crops them away by itself;
+   in a taller box the picture is enlarged until they are outside. */
+.fig.sq img:is([src*="/hqdefault"],[src*="/sddefault"]){scale:1.334}
+.gal .fig img:is([src*="/hqdefault"],[src*="/sddefault"]){scale:1.186}
 .fig.ph{display:grid;place-items:center}
 .fig.ph::after{content:"VANNATAMIL";font:600 11px/1 var(--f-body);letter-spacing:.24em;color:var(--faint)}
 .fig.sq.ph::after{font-size:8px;letter-spacing:.08em}
@@ -2823,6 +2827,9 @@ async function doSignOut(){
 .stab .ct{font-variant-numeric:tabular-nums;color:var(--muted);font-size:10.5px}
 .wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gut)}
 .stile{display:flex;flex-direction:column;min-width:0}
+/* only videos on the wall: show their pictures whole. Mixed with photos from the other networks, all are square. */
+.wall:not(:has([data-src="facebook"],[data-src="instagram"])) .fig.sq{aspect-ratio:16/9}
+.wall:not(:has([data-src="facebook"],[data-src="instagram"])) .fig.sq img{scale:none}
 .stile .fig{margin-bottom:12px}
 .stile .kicker{margin-bottom:7px}
 .stile p{font-size:14.5px;line-height:1.56;color:var(--ink-2);margin-bottom:9px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
