@@ -54,23 +54,25 @@ export async function youtubeApi(ch, key, max) {
 }
 
 /* A channel's latest 15 uploads from YouTube's public list: no key, nothing to expire. Since December 2026
-   it answers "503, unavailable" most of the time, for every channel. Measured on the 23rd: one try in five gets
-   through, and a try takes a tenth of a second. So: ask again and again for ms, which gets through nine times
-   in ten. Every fourth try goes to the second address of the same list, in case only the first one is down. */
+   it answers "503, unavailable" most of the time, for every channel. Measured from Netlify on the 23rd: one try
+   in thirty gets through and takes a twentieth of a second. After that YouTube hands out its cached copy, but
+   only to those who say who is asking. So: say it, and ask again in short steps for ms. Every sixth try goes to
+   the second address of the same list, in case only the first one is down. */
+const NAMED = { "user-agent": "VannatamilNews/1.0 (+https://vannatamilnews.netlify.app)", accept: "application/atom+xml, application/xml;q=0.9" };
 export async function youtubeRss(ch, ms = 5500) {
   const list = "https://www.youtube.com/feeds/videos.xml?", began = Date.now();
   const byChannel = list + "channel_id=" + encodeURIComponent(ch), byUploads = list + "playlist_id=" + encodeURIComponent(uploads(ch));
   let why = "", empty = 0;
   for (let n = 1; empty < 2; n++) {
-    const res = await get(n % 4 ? byChannel : byUploads, 4000).catch(() => null);
+    const res = await fetch(n % 6 ? byChannel : byUploads, { headers: NAMED, signal: AbortSignal.timeout(4000) }).catch(() => null);
+    const xml = res ? await res.text().catch(() => "") : "";
     if (res && res.ok) {
-      const videos = readRss(await res.text().catch(() => ""));
+      const videos = readRss(xml);
       if (videos.length) return videos;
       why = "returned no videos — check YT_CHANNEL_ID"; empty++;
     } else why = res ? "returned HTTP " + res.status : "did not answer";
-    const pause = Math.min(600, 200 + n * 40);
-    if (Date.now() + pause - began > ms) break;
-    await new Promise(r => setTimeout(r, pause));
+    if (Date.now() + 180 - began > ms) break;
+    await new Promise(r => setTimeout(r, 180));
   }
   throw new Error("channel feed " + why);
 }
