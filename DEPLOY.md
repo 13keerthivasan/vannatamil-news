@@ -97,10 +97,11 @@ shared with "Anyone with the link"):
 *Video news*, on section pages below the main stories, on a story's page below the article. The sidebar ad (300 × 250)
 stands beside the stories. While a space is empty, the site offers it for sale instead.
 
-- A picture in another shape opens in the **picture editor** first: drag it, zoom, or show the whole picture with
-  its colours running on at the sides. **Save and show on the site** puts it there.
+- A picture in another shape opens in the **picture editor** first: keep it whole, or choose a frame, drag it and zoom.
+  An empty white margin around it is cut off by itself. **Save and show on the site** puts it there.
 - **Edit picture** opens it again later, from the original that was uploaded, so nothing gets blurred.
-- On a screen wider than the banner, the colours at its two ends run on to the edges of the page.
+- A slim banner, six times as wide as it is high or more (728 × 90, for example), fills the row from edge to edge. A taller
+  one stands in the middle of the row, on a soft copy of its own colours. About 2000 pixels in width look sharp everywhere.
 
 ---
 

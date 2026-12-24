@@ -301,10 +301,12 @@ html[lang="ta"] :is(.lead,.article) h1{line-height:1.2}      /* the signs above 
 .adlive img{display:block;width:100%;height:auto;margin-inline:auto}
 .adlive.sb img{max-width:300px}
 .adtag a{color:var(--accent);border-bottom:1px solid currentColor;margin-inline-start:9px}
-/* The wide banner fills its place from edge to edge. On a screen wider than the picture its ends run on: --l and --r are
-   the colours along its left and right side, see adEnds. Never larger than the picture is, so it stays sharp. */
-.adlive .adband{background:var(--l,none) 0 0/50.1% 100% no-repeat,var(--r,none) 100% 0/50.1% 100% no-repeat}
-.adlive .adband .pic{max-width:min(clamp(970px,58vw,1240px),var(--w,970px))}
+/* The wide banner. A slim one fills the row from edge to edge; a taller one is as wide as its height allows and stands on a
+   soft copy of itself. --r is its shape (width by height), --w its real width: it is not blown up beyond that by much. */
+.adlive .adband{position:relative;overflow:hidden;isolation:isolate;background:var(--sunken)}
+.adlive .adband .pic{width:min(100%,clamp(250px,16vw,320px)*var(--r,3.88),var(--w,970px)*1.35)}
+.adlive .adband .wash{position:absolute;z-index:-1;inset:-30% -8%;width:116%;height:160%;max-width:none;object-fit:cover;filter:blur(60px) saturate(1.2);opacity:.8}
+@media (max-width:640px){.adlive .adband.slim{margin-inline:calc(var(--side)*-1)}}       /* small enough there: the whole width of the telephone */
 .adlive.lb .adtag{margin-bottom:9px;color:var(--muted)}
 .adtag{display:block;font:600 9.5px/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
 
@@ -1195,28 +1197,11 @@ function adLive(cfg){
 function adSlot(kind){
  const cfg=kind==="lb"?CONFIG.ads.leaderboard:CONFIG.ads.sidebar, staff=SB.isStaff();       /* who may change the ads gets there with one click */
  if(!adOk(cfg))return staff?adBox(kind,"#/admin/ads",t("adPut")):adBox(kind,"#/advertise");
- const href=adHref(cfg.href), size=cfg.w>0&&cfg.h>0?` width="${Number(cfg.w)}" height="${Number(cfg.h)}"`:"", lb=kind==="lb";
- const mine=SB.url&&String(cfg.img).startsWith(SB.url+"/storage/");      /* from our own store: its pixels may be read */
- const img=`<img class="pic" src="${esc(cfg.img)}"${size}${mine?' crossorigin="anonymous"':""} alt="${esc(cfg.alt||t("adWord"))}" loading="lazy" decoding="async">`;
+ const href=adHref(cfg.href), size=cfg.w>0&&cfg.h>0?` width="${Number(cfg.w)}" height="${Number(cfg.h)}"`:"", lb=kind==="lb", shape=cfg.w>0&&cfg.h>0?cfg.w/cfg.h:3.88;
+  const img=`<img class="pic" src="${esc(cfg.img)}"${size} alt="${esc(cfg.alt||t("adWord"))}" loading="lazy" decoding="async">`;
  const pic=href?`<a href="${esc(href)}" target="_blank" rel="noopener sponsored">${img}</a>`:img;
  return `<div class="adlive ${kind}"><span class="adtag">${esc(t("adWord"))}${staff?`<a href="#/admin/ads">${esc(t("edit"))}</a>`:""}</span>`+
-  (lb?`<div class="adband"${cfg.w>0?` style="--w:${Number(cfg.w)}px"`:""}>${pic}</div>`:pic)+`</div>`;
-}
-/* The colours along one side of a picture (l, r, t, b), from one end to the other. Nothing for a transparent side,
-   or for a picture of another site, which the browser doesn't let us look into. */
-function edgeOf(im,side){
- const w=im.naturalWidth, h=im.naturalHeight, up=side==="l"||side==="r", deep=Math.max(1,Math.round((up?w:h)*.006)), out=[];
- try{
-  const c=document.createElement("canvas"); c.width=up?1:240; c.height=up?240:1; const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingQuality="high";
-  g.drawImage(im,side==="r"?w-deep:0,side==="b"?h-deep:0,up?deep:w,up?h:deep,0,0,c.width,c.height);
-  const d=g.getImageData(0,0,c.width,c.height).data;
-  for(let k=0;k<12;k++){ const s=[0,0,0,0]; for(let j=k*20;j<k*20+20;j++)for(let z=0;z<4;z++)s[z]+=d[j*4+z]/20; if(s[3]<250)return null; out.push("rgb("+s.slice(0,3).map(Math.round).join(",")+")") }
-  return out;
- }catch(e){return null}
-}
-function adEnds(im){
- const band=im.closest(".adband"); if(!band||!im.naturalWidth)return;
- [["--l","l"],["--r","r"]].forEach(([v,side])=>{ const e=edgeOf(im,side); if(e)band.style.setProperty(v,"linear-gradient("+e.map((x,i)=>x+" "+((i+.5)/12*100).toFixed(1)+"%").join(",")+")") });
+  (lb?`<div class="adband${shape>6?" slim":""}" style="--r:${shape.toFixed(3)}${cfg.w>0?`;--w:${Number(cfg.w)}px`:""}"><img class="wash" src="${esc(cfg.img)}" alt="" loading="lazy" decoding="async">${pic}</div>`:pic)+`</div>`;
 }
 /* the empty box that sells the space */
 function adBox(kind,href,say){
@@ -1797,7 +1782,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-24.9";
+const BUILD="2026-12-24.10";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -2160,7 +2145,6 @@ async function loadSiteSettings(){
   .arows,.adpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:60px}
   .arows>.arow:nth-last-child(2):nth-child(odd){border-bottom:none}
   .adpair{column-gap:30px}
-  .adpair .adprev{aspect-ratio:auto;height:250px}
 }
 .arow h4{font-size:16.5px;font-weight:600;line-height:1.36;margin-bottom:6px}
 .arow .m{font:400 12px/1.5 var(--f-body);color:var(--muted);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
@@ -2210,9 +2194,13 @@ async function loadSiteSettings(){
 .adbox-h{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
 .adbox-h h3{font-size:19px;margin-bottom:4px}
 .adprev{border:1px dashed var(--rule);background:var(--sunken);display:grid;place-items:center;overflow:hidden}
-.adprev.wide{aspect-ratio:970/250;max-width:970px}
-.adprev.tall{aspect-ratio:300/250;max-width:300px}
+.adprev.wide{grid-template-columns:minmax(0,1fr);align-content:space-evenly;gap:6px;min-height:250px;padding:12px 16px}
+.adprev.tall{width:300px;max-width:100%;height:250px}
 .adprev img{width:100%;height:100%;object-fit:contain;display:block}
+/* the wide banner twice: as it is on a computer and on a telephone */
+.adprev.wide img{height:auto;max-height:106px}
+.adprev.wide .tel{width:min(100%,340px);max-height:76px;margin-inline:auto}
+.adprev .on{font:500 11.5px/1 var(--f-body);color:var(--muted);margin-bottom:7px;text-align:center}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .adprev{cursor:pointer;transition:border-color .15s,background .15s}
 .adprev.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--sunken))}
@@ -2226,9 +2214,8 @@ async function loadSiteSettings(){
 .crop .hint{font:400 13.5px/1.55 var(--f-body);color:var(--muted)}
 .crop .set{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin-top:16px}
 .crop .set>.label{margin-inline-end:4px}
-.crop .set>.gapl{margin-inline-start:auto}
 .crop .sbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.crop .stage{margin-top:16px;background:var(--sunken);line-height:0;text-align:center}
+.crop .stage{margin-top:16px;line-height:0;text-align:center}
 .crop canvas{touch-action:none;cursor:grab;max-width:100%;outline-offset:-2px}
 .crop canvas:active{cursor:grabbing}
 .crop .zoom{flex:1 1 220px;max-width:420px;display:flex;align-items:center;gap:12px}
@@ -2236,7 +2223,7 @@ async function loadSiteSettings(){
 .crop [data-go],.crop [data-go]:hover{background:var(--accent);border-color:var(--accent);color:var(--surface)!important}
 .crop .foot2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
 .crop .upmsg{flex:1 1 200px}
-@media (max-width:640px){.crop>div{padding:16px 14px 18px}.crop .set>.gapl{margin-inline-start:0}.crop .foot2 .sbtn{flex:1 1 auto;text-align:center}}
+@media (max-width:640px){.crop>div{padding:16px 14px 18px}.crop .foot2 .sbtn{flex:1 1 auto;text-align:center}}
 .cn{margin-top:44px}
 .cn .lead{font-size:14.5px;line-height:1.65;color:var(--muted);margin-bottom:6px;text-wrap:balance}
 .cn .note{margin:14px 0 6px}
@@ -2670,7 +2657,7 @@ function adEditor(key,title,size){
   <div class="adbox-h"><div><h3>${esc(title)}</h3><span class="hint">${esc(size)}</span></div>
     <span class="pill ${live?"live":"draft"}">${esc(state)}</span></div>
   <div class="adprev ${key==="ad_leaderboard"?"wide":"tall"}" data-drop="${key}" title="${esc(t("adDrop"))}">
-    <img id="${key}-img" ${a.img?`src="${esc(a.img)}"`:'style="display:none"'} alt=""><span class="ph" ${a.img?"hidden":""}>${esc(t("adNoImage"))}<br>${esc(t("adDrop"))}</span>
+    ${key==="ad_leaderboard"?`<div class="onpc"${a.img?"":" hidden"}><p class="on">${esc(t("adOnPc"))}</p>`:""}<img id="${key}-img" ${a.img?`src="${esc(a.img)}"`:'style="display:none"'} alt="">${key==="ad_leaderboard"?`</div><div class="onpc"${a.img?"":" hidden"}><p class="on">${esc(t("adOnTel"))}</p><img class="tel" id="${key}-tel" ${a.img?`src="${esc(a.img)}"`:""} alt=""></div>`:""}<span class="ph" ${a.img?"hidden":""}>${esc(t("adNoImage"))}<br>${esc(t("adDrop"))}</span>
   </div>
   <input type="file" id="${key}-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.heic" class="vh">
   <input type="hidden" id="${key}-src" value="${esc(a.img||"")}">
@@ -2866,7 +2853,7 @@ Object.assign(T,{
  noRole:{ta:"அனுமதி இல்லை",en:"No newsroom role"},
  ads:{ta:"விளம்பரங்கள்",en:"Ads"}, adWord:{ta:"விளம்பரம்",en:"Advertisement"},
  adsNote:{ta:"இங்கே பதிவேற்றும் படம் உடனே தளம் முழுவதும் அந்த இடத்தில் தோன்றும். முடிவுத் தேதி கடந்ததும் தானாக மறையும்.",en:"The image you upload here appears in that slot across the whole site straight away, and disappears by itself after the end date."},
- adLbTitle:{ta:"அகல பேனர்",en:"Leaderboard banner"}, adLbSize:{ta:"970 × 250 px · செய்திகளுக்கு நடுவில், முகப்பில் வீடியோ செய்திகளுக்குக் கீழே",en:"970 × 250 px · between the stories, on the front page below Video news"},
+ adLbTitle:{ta:"அகல பேனர்",en:"Leaderboard banner"}, adLbSize:{ta:"முகப்பில் வீடியோ செய்திகளுக்குக் கீழே · 2000 × 230 px முழு அகலம்",en:"On the front page below Video news · 2000 × 230 px fills the row"},
  adSbTitle:{ta:"பக்கப்பட்டி விளம்பரம்",en:"Sidebar ad"}, adSbSize:{ta:"300 × 250 px · செய்திப் பக்கங்களின் ஓரத்தில்",en:"300 × 250 px · beside the stories"},
  adNoImage:{ta:"இன்னும் படம் இல்லை — இப்போது “விளம்பர இடம்” என்ற பெட்டி காட்டப்படுகிறது",en:"No image yet — the 'Ad slot' placeholder is showing"},
  adReplace:{ta:"படத்தை மாற்று",en:"Replace image"},
@@ -2881,9 +2868,10 @@ Object.assign(T,{
  cropBtn:{ta:"படத்தைத் திருத்து",en:"Edit picture"},
  cropT:{ta:"படத்தை விளம்பர இடத்தில் பொருத்துங்கள்",en:"Fit the picture into the ad place"},
  cropHint:{ta:"படத்தை இழுத்து நகர்த்துங்கள், கோட்டால் பெரிதாக்குங்கள். சட்டத்துக்குள் தெளிவாகத் தெரியும் பகுதிதான் தளத்தில் வரும்.",en:"Drag the picture to move it, zoom with the slider. The bright part inside the frame is what goes on the site."},
- cropShape:{ta:"இடம்",en:"Place"}, cropOwn:{ta:"படத்தின் வடிவம்",en:"Shape of the picture"},
- cropZoom:{ta:"பெரிதாக்கு",en:"Zoom"}, cropFill:{ta:"இடத்தை நிரப்பு",en:"Fill the place"}, cropAll:{ta:"முழுப் படம்",en:"Whole picture"},
- cropEdge:{ta:"ஓரங்கள்",en:"Edges"}, cropOwnBg:{ta:"படத்தின் நிறங்கள்",en:"Colours of the picture"}, cropWhite:{ta:"வெள்ளை",en:"White"}, cropBlack:{ta:"கருப்பு",en:"Black"},
+ cropShape:{ta:"வடிவம்",en:"Shape"}, cropOwn:{ta:"முழுப் படம்",en:"Whole picture"},
+ cropSlim:{ta:"முழு அகலம்",en:"full width"}, cropTall:{ta:"உயரமானது",en:"taller"},
+ cropZoom:{ta:"பெரிதாக்கு",en:"Zoom"}, cropTrim:{ta:"வெற்று ஓரங்கள் இல்லாமல்",en:"Without empty edges"},
+ adOnPc:{ta:"கணினியில்",en:"On a computer"}, adOnTel:{ta:"தொலைபேசியில்",en:"On a telephone"},
  cropSave:{ta:"சேமித்துத் தளத்தில் காட்டு",en:"Save and show on the site"},
  cropSmall:{ta:"இந்தப் பகுதியில் புள்ளிகள் குறைவு, தளத்தில் சற்று மங்கலாகத் தெரியலாம். பெரிய படம் இருந்தால் அதைப் பயன்படுத்துங்கள்.",en:"This part of the picture has few pixels and may look a little soft on the site. Use a bigger picture if you have one."},
  cropFar:{ta:"வேறு தளத்தில் உள்ள இந்தப் படத்தை இங்கே திருத்த முடியாது. படக் கோப்பைப் பதிவேற்றுங்கள்.",en:"This picture lives on another site, so it can't be edited here. Upload the file itself."},
@@ -3219,8 +3207,9 @@ function adShow(k,url,cut){
  const src=$("#"+k+"-src"); if(!src)return;
  if(src.value!==(url||"")||cut)$("#"+k+"-cut").value=cut?JSON.stringify(cut):"";
  src.value=url||"";
- const im=$("#"+k+"-img"), ph=im.parentElement.querySelector(".ph"), rm=document.querySelector('[data-act="adclear"][data-k="'+k+'"]');
- if(url)im.src=url; else im.removeAttribute("src");
+ const im=$("#"+k+"-img"), ph=im.closest(".adprev").querySelector(".ph"), rm=document.querySelector('[data-act="adclear"][data-k="'+k+'"]');
+ [im,$("#"+k+"-tel")].forEach(x=>{ if(x){ if(url)x.src=url; else x.removeAttribute("src") } });
+ im.closest(".adprev").querySelectorAll(".onpc").forEach(x=>{x.hidden=!url});
  im.style.display=url?"":"none"; if(ph)ph.hidden=!!url; if(rm)rm.hidden=!url;
  const ed=document.querySelector('[data-act="adedit"][data-k="'+k+'"]'); if(ed)ed.hidden=!url;
 }
@@ -3233,95 +3222,100 @@ async function adStore(k,url,cut){
  try{ await saveAds(); adMsg(k,t("adUpSaved"),"ok") }catch(e){ adMsg(k,t("adUploaded"),"ok") }
 }
 /* ── the picture editor: a frame in the shape of the place, the picture moves and grows behind it ── */
-const PLACES={ad_leaderboard:[[970,250],[728,90]],ad_sidebar:[[300,250]]};
+const PLACES={ad_leaderboard:{shapes:[[970,250,"cropTall"],[728,90,"cropSlim"]],from:3,to:14,max:2400,few:900},ad_sidebar:{shapes:[[300,250]],from:.7,to:1.5,max:900,few:300}};
 const openPic=blob=>new Promise((ok,no)=>{ const u=URL.createObjectURL(blob), i=new Image(); i.onload=()=>i.naturalWidth?ok(i):no(); i.onerror=no; i.src=u; setTimeout(()=>URL.revokeObjectURL(u),60000) });
 const asBlob=(c,q)=>new Promise(r=>c.toBlob(r,"image/webp",q)).then(b=>b&&b.type==="image/webp"?b:new Promise(r=>{      /* this browser cannot write WebP */
  const d=document.createElement("canvas"); d.width=c.width; d.height=c.height; const g=d.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,d.width,d.height); g.drawImage(c,0,0); d.toBlob(r,"image/jpeg",q) }));
+/* Banner makers often leave an empty white margin around the picture. The part without it, or null if there is none.
+   From each side, line after line, as long as a line is all in the colour of the first one. It counts as a margin only if a
+   real edge follows, where nearly the whole line changes: white space inside a design has a few letters after it, not an edge. */
+function insideOf(pic){
+ const w=pic.naturalWidth, h=pic.naturalHeight, k=Math.min(1,1400/Math.max(w,h)), c=document.createElement("canvas"), W=c.width=Math.max(1,Math.round(w*k)), H=c.height=Math.max(1,Math.round(h*k)); let d;
+ try{ const g=c.getContext("2d",{willReadFrequently:true}); g.fillStyle="#fff"; g.fillRect(0,0,W,H); g.drawImage(pic,0,0,W,H); d=g.getImageData(0,0,W,H).data }catch(e){return null}
+ const side=(up,back)=>{ const n=up?H:W, m=up?W:H, own=[0,0,0]; let i=0, edge=false;
+  const at=(i,j)=>{const y=up?(back?H-1-i:i):j, x=up?j:(back?W-1-i:i); return (y*W+x)*4};
+  for(let j=0;j<m;j++)for(let z=0;z<3;z++)own[z]+=d[at(0,j)+z]/m;
+  const line=i=>{ let off=0, some=0, far=0; for(let j=0;j<m;j++){ const p=at(i,j), x=(Math.abs(d[p]-own[0])+Math.abs(d[p+1]-own[1])+Math.abs(d[p+2]-own[2]))/3; off+=x; if(x>4)some++; if(x>36)far++ } return {off:off/m,some:some/m,far:far/m} };
+  for(;i<n*.45;i++){ const x=line(i); if(x.off>5||x.far>.004)break }
+  for(let e=i+1;e<Math.min(n,i+4);e++)if(line(e).some>.45)edge=true;
+  return i>1&&edge?i+1:0 };                                /* one line more: the last one is half margin, half picture */
+ const t=side(true,false), b=side(true,true), l=side(false,false), r=side(false,true);
+ if((t+b)/H<.012&&(l+r)/W<.012||t+b>H*.8||l+r>W*.8)return null;
+ return {x:l/k,y:t/k,w:w-(l+r)/k,h:h-(t+b)/k};
+}
 /* file: what was chosen. was: how this picture was placed the last time, with the address of the original (was.u) */
 async function adCrop(k,file,was){
  let pic; try{ pic=await openPic(file) }catch(e){ adMsg(k,t("upCantRead"),"bad"); return }
- const iw=pic.naturalWidth, ih=pic.naturalHeight, shapes=PLACES[k].concat([null]), off=s=>Math.abs(Math.log(iw/ih*s[1]/s[0]));
- const S={n:was&&shapes[was.n]!==undefined?was.n:PLACES[k].reduce((b,s,i)=>off(s)<off(PLACES[k][b])?i:b,0),z:1,x:0,y:0,bg:was&&was.bg||"own"};
- let fw,fh,low,full;                                        /* the frame, the zoom that shows all, the zoom that fills it */
- const ends={}; ["l","r","t","b"].forEach(x=>{ends[x]=edgeOf(pic,x)});
+ const P=PLACES[k], own=P.shapes.length, all={x:0,y:0,w:pic.naturalWidth,h:pic.naturalHeight}, tight=insideOf(pic), old=was&&was.trim!=null?was:null;
+ let R=tight&&(!old||old.trim)?tight:all, fw,fh,full;       /* the part of the picture that counts, the frame, the zoom that fills it */
+ const S={n:0,z:1,x:0,y:0}, off=s=>Math.abs(Math.log(R.w/R.h*s[1]/s[0])), fits=()=>R.w/R.h>=P.from&&R.w/R.h<=P.to;
+ S.n=old?old.n:fits()?own:P.shapes.reduce((b,s,i)=>off(s)<off(P.shapes[b])?i:b,0);      /* a picture in a usable shape stays whole */
  const d=document.createElement("dialog"); d.className="crop"; d.setAttribute("aria-label",t("cropT"));
  const pick=(a,v,s)=>`<button class="sbtn" type="button" data-${a}="${v}">${esc(s)}</button>`;
  d.innerHTML=`<div><h2>${esc(t("cropT"))}</h2><p class="hint">${esc(t("cropHint"))}</p>
-  <div class="set"><span class="label">${esc(t("cropShape"))}</span>${shapes.map((s,i)=>pick("shape",i,s?s[0]+" × "+s[1]:t("cropOwn"))).join("")}</div>
+  <div class="set"><span class="label">${esc(t("cropShape"))}</span>${pick("shape",own,t("cropOwn"))}${P.shapes.map((s,i)=>pick("shape",i,s[0]+" × "+s[1]+(s[2]?" · "+t(s[2]):""))).reverse().join("")}</div>
   <div class="stage"><canvas tabindex="0" role="img" aria-label="${esc(t("cropHint"))}"></canvas></div>
-  <div class="set tools"><label class="zoom"><span class="label">${esc(t("cropZoom"))}</span><input type="range" min="0" max="100" step="0.5"></label>
-   ${pick("fit","fill",t("cropFill"))}${pick("fit","all",t("cropAll"))}
-   <span class="set gapl edges" style="margin-top:0"><span class="label">${esc(t("cropEdge"))}</span>${pick("bg","own",t("cropOwnBg"))}${pick("bg","white",t("cropWhite"))}${pick("bg","black",t("cropBlack"))}</span></div>
+  <div class="set tools"><label class="zoom"><span class="label">${esc(t("cropZoom"))}</span><input type="range" min="0" max="100" step="0.5"></label>${tight?pick("trim",1,t("cropTrim")):""}</div>
   <div class="foot2"><button class="sbtn pri" type="button" data-go>${esc(t("cropSave"))}</button><button class="sbtn" type="button" data-no>${esc(t("cancel"))}</button>
    <span class="hint upmsg" role="status" aria-live="polite"></span></div></div>`;
  document.body.append(d);
  const q=s=>d.querySelector(s), cv=q("canvas"), g=cv.getContext("2d"), zoom=q("input"), msg=q(".upmsg"); let px=1, mx=0, my=0, busy=false;
- const own=()=>!shapes[S.n], hold=(p,size,room)=>size>=room?Math.min(0,Math.max(room-size,p)):Math.max(0,Math.min(room-size,p));
- const gaps=()=>iw*S.z<fw-.6||ih*S.z<fh-.6;
- function settle(){ S.z=Math.max(low,Math.min(full*4,S.z)); S.x=hold(S.x,iw*S.z,fw); S.y=hold(S.y,ih*S.z,fh) }
- function place(z,cx,cy){ S.z=z; settle(); S.x=fw/2-cx*iw*S.z; S.y=fh/2-cy*ih*S.z; settle() }
- function grow(z,ax,ay){ const o=S.z; S.z=z; const n=Math.max(low,Math.min(full*4,z)); S.x=ax-(ax-S.x)*n/o; S.y=ay-(ay-S.y)*n/o; settle(); draw() }      /* around the point ax, ay */
+ const hold=(p,size,room)=>Math.min(0,Math.max(room-size,p)), W=()=>R.w*S.z, H=()=>R.h*S.z;
+ function settle(){ S.z=Math.max(full,Math.min(full*4,S.z)); S.x=hold(S.x,W(),fw); S.y=hold(S.y,H(),fh) }      /* the frame is always full */
+ function place(z,cx,cy){ S.z=z; settle(); S.x=fw/2-cx*W(); S.y=fh/2-cy*H(); settle() }
+ function grow(z,ax,ay){ const o=S.z, n=Math.max(full,Math.min(full*4,z)); S.z=n; S.x=ax-(ax-S.x)*n/o; S.y=ay-(ay-S.y)*n/o; settle(); draw() }      /* around the point ax, ay */
  function shape(n,keep){
-  S.n=n; const s=shapes[n]||[Math.min(970,iw),Math.min(970,iw)*ih/iw]; [fw,fh]=s; low=Math.min(fw/iw,fh/ih); full=Math.max(fw/iw,fh/ih);
+  S.n=n; const s=P.shapes[n]; fw=(s||P.shapes[0])[0]; fh=s?s[1]:fw*R.h/R.w; full=Math.max(fw/R.w,fh/R.h);
   if(keep)place(full*keep.z,keep.x,keep.y); else place(full,.5,.5); size();
  }
  function size(){                                          /* the frame as large as there is room for, with a margin that shows what is cut off */
-  const w=q(".stage").clientWidth, m=own()?0:w<640?18:46, tall=Math.max(150,innerHeight*.46);
-  px=Math.min((w-2*m)/fw,(tall-2*m)/fh,k==="ad_sidebar"?1.5:1.15); my=m; mx=m?(w-fw*px)/2:0;
-  const r=Math.min(2,devicePixelRatio||1), W=fw*px+2*mx, H=fh*px+2*my;
-  cv.style.width=W+"px"; cv.style.height=H+"px"; cv.width=Math.round(W*r); cv.height=Math.round(H*r); draw();
+  const w=q(".stage").clientWidth, m=w<640?18:46, tall=Math.max(150,innerHeight*.46);
+  px=Math.min((w-2*m)/fw,(tall-2*m)/fh,k==="ad_sidebar"?1.5:1.15); my=m; mx=(w-fw*px)/2;
+  const r=Math.min(2,devicePixelRatio||1), a=fw*px+2*mx, b=fh*px+2*my;
+  cv.style.width=a+"px"; cv.style.height=b+"px"; cv.width=Math.round(a*r); cv.height=Math.round(b*r); draw();
  }
- function paint(g){                                        /* the edges, then the picture */
-  if(gaps()){                                               /* white, black, or the colours along the picture's own sides */
-   const up=iw*S.z<fw-.6, a=up?S.x+1:S.y+1, b=up?S.x+iw*S.z-1:S.y+ih*S.z-1;
-   g.fillStyle=S.bg==="black"?"#000":"#fff"; g.fillRect(0,0,fw,fh);
-   if(S.bg==="own")[[up?"l":"t",0,a],[up?"r":"b",b,up?fw:fh]].forEach(([s,from,to])=>{ if(!ends[s]||to<=from)return;
-    const n=up?g.createLinearGradient(0,S.y,0,S.y+ih*S.z):g.createLinearGradient(S.x,0,S.x+iw*S.z,0); ends[s].forEach((c,i)=>n.addColorStop((i+.5)/12,c)); g.fillStyle=n;
-    if(up)g.fillRect(from,0,to-from,fh); else g.fillRect(0,from,fw,to-from) });
-  }
-  g.imageSmoothingQuality="high"; g.drawImage(pic,S.x,S.y,iw*S.z,ih*S.z);
- }
+ function paint(g){ g.imageSmoothingQuality="high"; g.drawImage(pic,R.x,R.y,R.w,R.h,S.x,S.y,W(),H()) }
  function draw(){
-  const r=cv.width/parseFloat(cv.style.width), dark="rgba(18,12,26,.7)", W=fw*px, H=fh*px;
-  g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,W+2*mx,H+2*my); g.save(); g.translate(mx,my); g.scale(px,px);
-  if(my){ g.drawImage(pic,S.x,S.y,iw*S.z,ih*S.z); g.fillStyle=dark; g.fillRect(-mx/px,-my/px,fw+2*mx/px,fh+2*my/px); g.beginPath(); g.rect(0,0,fw,fh); g.clip(); g.clearRect(0,0,fw,fh) }
-  paint(g); g.restore(); if(my){ g.strokeStyle="#fff"; g.lineWidth=2; g.strokeRect(mx-1,my-1,W+2,H+2) }
-  zoom.value=Math.log(S.z/low)/Math.log(full*4/low)*100; q(".tools").hidden=own(); q(".edges").hidden=!gaps();
+  const r=cv.width/parseFloat(cv.style.width), a=fw*px, b=fh*px;
+  g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,a+2*mx,b+2*my); g.save(); g.translate(mx,my); g.scale(px,px);
+  paint(g); g.fillStyle="rgba(18,12,26,.7)"; g.fillRect(-mx/px,-my/px,fw+2*mx/px,fh+2*my/px); g.beginPath(); g.rect(0,0,fw,fh); g.clip(); g.clearRect(0,0,fw,fh);
+  paint(g); g.restore(); g.strokeStyle="#fff"; g.lineWidth=2; g.strokeRect(mx-1,my-1,a+2,b+2);
+  zoom.value=Math.log(S.z/full)/Math.log(4)*100;
   const press=(a,v)=>d.querySelectorAll("[data-"+a+"]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute("data-"+a)===String(v))));
-  press("shape",S.n); press("bg",S.bg); press("fit",Math.abs(S.z-full)<.0001?"fill":Math.abs(S.z-low)<.0001?"all":"");
-  if(!busy){ msg.className="hint upmsg"; msg.textContent=!own()&&S.z>1.15?t("cropSmall"):"" }
+  press("shape",S.n); press("trim",R===tight?1:0);
+  if(!busy){ msg.className="hint upmsg"; msg.textContent=fw/S.z<P.few?t("cropSmall"):"" }
  }
  d.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b||busy)return;
-  if(b.dataset.shape)shape(+b.dataset.shape); if(b.dataset.bg){S.bg=b.dataset.bg;draw()} if(b.dataset.fit){place(b.dataset.fit==="fill"?full:low,.5,.5);draw()}
+  if(b.dataset.shape)shape(+b.dataset.shape); if(b.dataset.trim){ R=R===tight?all:tight; shape(S.n) }
   if("no" in b.dataset)d.close(); if("go" in b.dataset)save() });
- zoom.addEventListener("input",()=>grow(low*Math.pow(full*4/low,zoom.value/100),fw/2,fh/2));
+ zoom.addEventListener("input",()=>grow(full*Math.pow(4,zoom.value/100),fw/2,fh/2));
  /* one finger or the mouse moves the picture, two fingers or the wheel change its size */
  const at=new Map(), spot=e=>{const b=cv.getBoundingClientRect(); return [(e.clientX-b.left-mx)/px,(e.clientY-b.top-my)/px]};
- cv.addEventListener("pointerdown",e=>{ if(own()||busy)return; try{cv.setPointerCapture(e.pointerId)}catch(x){} at.set(e.pointerId,spot(e)) });
+ cv.addEventListener("pointerdown",e=>{ if(busy)return; try{cv.setPointerCapture(e.pointerId)}catch(x){} at.set(e.pointerId,spot(e)) });
  cv.addEventListener("pointermove",e=>{ const a=at.get(e.pointerId); if(!a)return; const b=spot(e), o=[...at].find(x=>x[0]!==e.pointerId);
   if(o){ const c=o[1], dist=p=>Math.hypot(p[0]-c[0],p[1]-c[1])||1; at.set(e.pointerId,b); grow(S.z*dist(b)/dist(a),(b[0]+c[0])/2,(b[1]+c[1])/2) }
   else{ at.set(e.pointerId,b); S.x+=b[0]-a[0]; S.y+=b[1]-a[1]; settle(); draw() } });
  ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>at.delete(e.pointerId)));
- cv.addEventListener("wheel",e=>{ if(own()||busy)return; e.preventDefault(); grow(S.z*Math.exp(-e.deltaY*(e.deltaMode?.03:.0015)),...spot(e)) },{passive:false});
- cv.addEventListener("keydown",e=>{ const n=e.shiftKey?1:10, k2={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key]; if(own()||busy)return;
-  if(k2){ e.preventDefault(); S.x+=k2[0]; S.y+=k2[1]; settle(); draw() } else if(e.key==="+"||e.key==="="||e.key==="-"){ e.preventDefault(); grow(S.z*(e.key==="-"?1/1.08:1.08),fw/2,fh/2) } });
+ cv.addEventListener("wheel",e=>{ if(busy)return; e.preventDefault(); grow(S.z*Math.exp(-e.deltaY*(e.deltaMode?.03:.0015)),...spot(e)) },{passive:false});
+ cv.addEventListener("keydown",e=>{ const n=e.shiftKey?1:10, to={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key]; if(busy)return;
+  if(to){ e.preventDefault(); S.x+=to[0]; S.y+=to[1]; settle(); draw() } else if(e.key==="+"||e.key==="="||e.key==="-"){ e.preventDefault(); grow(S.z*(e.key==="-"?1/1.08:1.08),fw/2,fh/2) } });
  async function save(){
   const go=q("[data-go]"); busy=true; go.disabled=true; msg.className="hint upmsg"; msg.textContent=t("uploading");
   try{
    const base=String(file.name||"banner").replace(/\.[^.]+$/,"").slice(0,40), u=was&&was.u||await SB.upload(file); was=Object.assign({},was,{u:u});      /* a second try doesn't upload the original again */
    let url=u;
-   if(!own()){                                              /* twice the size of the place for sharp screens, but never larger than the picture itself */
-    const f=Math.max(1,Math.min(2,1/S.z)), c=document.createElement("canvas"); c.width=Math.round(fw*f); c.height=Math.round(fh*f); const h=c.getContext("2d"); h.scale(c.width/fw,c.height/fh); paint(h);
+   if(S.n!==own||R!==all||S.z>full*1.001){                  /* as large as the picture allows, so that it is sharp from edge to edge */
+    const f=Math.min(P.max/fw,Math.max(1,1/S.z)), c=document.createElement("canvas"); c.width=Math.round(fw*f); c.height=Math.round(fh*f); const h=c.getContext("2d"); h.scale(c.width/fw,c.height/fh); paint(h);
     const b=await asBlob(c,.92); if(!b)throw new Error(t("upCantRead"));
-    url=await SB.upload(new File([b],base+"-"+fw+"x"+fh+(b.type==="image/webp"?".webp":".jpg"),{type:b.type}));
+    url=await SB.upload(new File([b],base+"-"+c.width+"x"+c.height+(b.type==="image/webp"?".webp":".jpg"),{type:b.type}));
    }
-   await adStore(k,url,{u:u,n:S.n,z:+(S.z/full).toFixed(4),x:+((fw/2-S.x)/(iw*S.z)).toFixed(4),y:+((fh/2-S.y)/(ih*S.z)).toFixed(4),bg:S.bg}); d.close();
+   await adStore(k,url,{u:u,n:S.n,trim:R===tight?1:0,z:+(S.z/full).toFixed(4),x:+((fw/2-S.x)/W()).toFixed(4),y:+((fh/2-S.y)/H()).toFixed(4)}); d.close();
   }catch(e){ msg.className="hint upmsg bad"; msg.textContent=String(e.message||e) }
   finally{ busy=false; go.disabled=false }
  }
  const fit=()=>size(), gone=()=>d.close(); addEventListener("resize",fit); addEventListener("hashchange",gone);
  d.addEventListener("cancel",e=>{if(busy)e.preventDefault()}); d.addEventListener("close",()=>{ removeEventListener("resize",fit); removeEventListener("hashchange",gone); d.remove() });
- d.showModal(); shape(S.n,was&&was.z?was:null); cv.focus({preventScroll:true});
+ d.showModal(); shape(S.n,old); cv.focus({preventScroll:true});
 }
 /* the picture that is on the site now, or better the original it was cut from */
 async function adEdit(k){
@@ -3336,7 +3330,7 @@ async function adEdit(k){
 async function adTake(k,file){
  const gif=file.type==="image/gif"||/\.gif$/i.test(file.name||""), f=$("#"+k+"-file"); let pic=null, web=file;
  if(!gif)try{ web=await SB.prepImage(file); pic=await openPic(web) }catch(e){}             /* what can't be read gets its message from the upload */
- if(!pic||PLACES[k].some(s=>Math.abs(pic.naturalWidth/pic.naturalHeight*s[1]/s[0]-1)<.02))return adUseFile(k,file);
+ if(!pic||!insideOf(pic)&&PLACES[k].shapes.some(s=>Math.abs(pic.naturalWidth/pic.naturalHeight*s[1]/s[0]-1)<.02))return adUseFile(k,file);
  if(f)f.value=""; adMsg(k,"",""); return adCrop(k,web);
 }
 async function adUseFile(k,file){
@@ -4013,7 +4007,6 @@ if(document.baseURI.split("#")[0]!==location.href.split("#")[0])document.addEven
  const a=e.target.closest('a[href^="#"]'); if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
  e.preventDefault(); location.hash=a.getAttribute("href");
 });
-document.addEventListener("load",e=>{ const im=e.target; if(im&&im.tagName==="IMG"&&im.closest(".adband"))adEnds(im) },true);
 /* a picture that no longer exists turns into the plain placeholder, not a broken icon */
 document.addEventListener("error",e=>{
  const im=e.target; if(!im||im.tagName!=="IMG"||im.closest(".adm"))return;
@@ -4022,7 +4015,6 @@ document.addEventListener("error",e=>{
   const u=f.dataset.or; f.removeAttribute("data-or"); f.closest(".stile").classList.remove("own"); f.querySelectorAll("img").forEach(x=>{x.src=u});
  }
  else if(f){ f.querySelectorAll("img").forEach(x=>x.remove()); f.classList.add("ph") }
- else if(ad&&im.hasAttribute("crossorigin")){ im.removeAttribute("crossorigin"); im.src=im.getAttribute("src") }      /* once more, without looking into its colours */
  else if(ad&&ad.isConnected){                                  /* an ad without its picture: the space is free again */
   BADIMG.add(im.getAttribute("src")); const row=ad.closest("[data-booked]");
   if(row)row.remove(); else ad.outerHTML=adSlot(ad.classList.contains("lb")?"lb":"sb");
