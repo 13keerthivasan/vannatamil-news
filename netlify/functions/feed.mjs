@@ -29,11 +29,11 @@
      YT_MAX           optional — cap on videos pulled, default 200
      IG_MAX           optional — cap on Instagram posts, default 120
      FB_MAX           optional — cap on Facebook posts, default 100
-     CACHE_SECONDS    optional — default 900 (15 min)
+     CACHE_SECONDS    optional — default 300 (5 min)
      ALLOWED_ORIGIN   optional — default *, set to https://vannatamil.news to lock down
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { env, scrub, get, youtube, videosIn, pageOf } from "../lib/common.mjs";
+import { env, scrub, get, youtube, videosIn, pageOf, keptFor } from "../lib/common.mjs";
 import { remember, recall } from "../lib/keep.mjs";
 import { linked } from "../lib/link.mjs";
 
@@ -55,6 +55,9 @@ async function getJSON(url) {
   }
   return j || {};
 }
+
+/* Meta writes 2026-12-24T05:29:09+0000. Safari reads a time zone only as +00:00 or Z. */
+const when = t => { const d = Date.parse(String(t || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2")); return d ? new Date(d).toISOString() : null; };
 
 /* ── Facebook Page posts ─────────────────────────────────────────────────
    Pages through the history up to FB_MAX. No App Review required: Standard
@@ -84,8 +87,8 @@ async function facebook(e, limit, gv) {
         id: "fb_" + p.id, source: "facebook",
         type: mt === "video" ? "video" : (img ? "image" : "text"),
         url: p.permalink_url, image: img,
-        title: "", text: p.message || p.story || "",
-        published: p.created_time || null
+        title: "", text: p.message || "",
+        published: when(p.created_time)
       });
     }
     url = (j.paging && j.paging.next) || "";
@@ -128,7 +131,7 @@ async function instagram(e, limit, gv) {
         type: m.media_type === "VIDEO" ? "video"
             : (m.media_type === "CAROUSEL_ALBUM" ? "carousel" : "image"),
         url: m.permalink, image: img || "", title: "", text: m.caption || "",
-        published: m.timestamp || null
+        published: when(m.timestamp)
       });
     }
     url = (j.paging && j.paging.next) || "";
@@ -150,7 +153,7 @@ const RETRY_SECONDS = { posts: 180, none: 60 };
 async function buildFeed(e) {
   const limit = Math.max(1, Math.min(50, num(e, "FEED_LIMIT", 12)));
   const gv    = env(e, "GRAPH_VERSION", "v23.0");
-  const ttl   = Math.max(0, num(e, "CACHE_SECONDS", 900)) * 1000;
+  const ttl   = Math.max(0, num(e, "CACHE_SECONDS", 300)) * 1000;
 
   if (MEM.body && Date.now() - MEM.at < MEM.ttl) return MEM;
   e = await linked(e);                                       /* the key the channel saved in the newsroom */
@@ -196,13 +199,20 @@ async function handleRequest(request, e) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": env(e, "ALLOWED_ORIGIN", "*"),
-    "cache-control": "public, max-age=30, s-maxage=" + RETRY_SECONDS.none
+    "cache-control": "public, max-age=30, s-maxage=" + RETRY_SECONDS.none,
+    ...keptFor(RETRY_SECONDS.none)
   };
   if (request && request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   try {
-    const { ttl, body } = await buildFeed(e), s = Math.round(ttl / 1000);
-    /* an answer with posts may be served once more while a new one is fetched, so nobody waits; an empty one may not */
-    if (body.ok) headers["cache-control"] = "public, max-age=" + Math.min(60, s) + ", s-maxage=" + s + ", stale-while-revalidate=86400";
+    const { at, ttl, body } = await buildFeed(e);
+    const s = Math.max(1, Math.round((at + ttl - Date.now()) / 1000));        /* what is left of its time, not all of it again */
+    /* An answer with posts may be handed out once more while a new one is fetched, so nobody waits; an empty one may not.
+       Netlify's own address is read by the database, four times an hour: that one waits for the new list instead. */
+    if (body.ok) {
+      const old = request && /\.netlify\.app$/i.test(new URL(request.url).hostname) ? 300 : 86400;
+      headers["cache-control"] = "public, max-age=" + Math.min(60, s) + ", s-maxage=" + s + ", stale-while-revalidate=" + old;
+      Object.assign(headers, keptFor(s, old));
+    }
     return new Response(JSON.stringify(body), { status: 200, headers });
   } catch (err) {
     /* always 200 with ok:false — the website falls back cleanly and visitors

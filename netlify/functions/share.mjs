@@ -9,7 +9,7 @@
    own headline and photo, then sends the reader straight on to the story.
    ──────────────────────────────────────────────────────────────────── */
 
-import { SUPABASE } from "../lib/common.mjs";
+import { SUPABASE, keptFor } from "../lib/common.mjs";
 
 const SITE = "Vannatamil News";
 const ABOUT = "வண்ணதமிழ் நியூஸ் — தமிழ்நாடு, மாவட்டம், வணிகம், தொழில்நுட்பம், விளையாட்டு, சினிமா செய்திகள்.";
@@ -61,7 +61,8 @@ export default async (request) => {
 
   return new Response(html, { status: 200, headers: {
     "content-type": "text/html; charset=utf-8",
-    "cache-control": answered && a ? "public, max-age=60, s-maxage=600" : "public, max-age=0, s-maxage=30"
+    "cache-control": answered && a ? "public, max-age=60, s-maxage=600" : "public, max-age=0, s-maxage=30",
+    ...keptFor(answered && a ? 600 : 30)
   } });
 };
 export const config = { path: "/s/:slug" };

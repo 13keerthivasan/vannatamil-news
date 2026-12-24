@@ -2,15 +2,26 @@
 
 export const CHANNEL = "UCB1g5SCLVSOKUzPVVkuXOQA";
 export const NETWORKS = ["facebook", "instagram"];
+/* the channel's own app at Meta, the same number as CONFIG.meta.app in public/index.html. It is public, its secret isn't. */
+export const META_APP = "962042212978677";
 /* the same two values as CONFIG.supabase in public/index.html — both are public */
 export const SUPABASE = { url: "https://ywqsubzpwccqtlnemizv.supabase.co", key: "sb_publishable_PyONGlwFCjcpLhHXPr4P4A_xTo-gFBS" };
 
 export const env = (e, k, d) => (e && e[k] != null && e[k] !== "" ? e[k] : d);
 
+/* How Netlify's network keeps an answer. durable: one copy for all its regions, so a function runs once for everybody
+   and not once per region. query=v: one copy whatever follows the "?", because Facebook adds a different mark to every
+   link that is clicked. old: for so long the last copy is still handed out while a new one is being made. */
+export const keptFor = (seconds, old) => ({
+  "netlify-cdn-cache-control": "public, durable, s-maxage=" + seconds + (old ? ", stale-while-revalidate=" + old : ""),
+  "netlify-vary": "query=v"
+});
+
 /* never let a token reach a log line or an error response */
 export function scrub(s) {
   return String(s == null ? "" : s)
-    .replace(/\b(access_token|key)=[^&\s"']+/gi, "$1=***")
+    .replace(/\b(access_token|client_secret|fb_exchange_token|key)=[^&\s"']+/gi, "$1=***")
+    .replace(/\b[0-9a-f]{32}\b/gi, "***")
     .replace(/\bAIza[\w-]{20,}/g, "***")
     .replace(/\b(EAA|IGQ|IGA)[A-Za-z0-9_\-]{12,}/g, "***");
 }
@@ -119,10 +130,12 @@ export function videosIn(s) {
 }
 
 /* One request to Facebook's Graph API. The token travels in the request body or a header, not in the address
-   (one exception: /debug_token below, where Meta wants it so). An error carries Meta's own code, so the caller can tell a dead token from a busy server. */
+   (two exceptions, because Meta wants it so: /debug_token below and /oauth/access_token in connect.mjs). An error
+   carries Meta's own code, so the caller can tell a dead token from a busy server. */
 export async function graph(e, method, path, params, ms) {
   const url = new URL("https://graph.facebook.com/" + env(e, "GRAPH_VERSION", "v23.0") + path);
-  const init = { method, headers: { authorization: "Bearer " + env(e, "FB_TOKEN", "") }, signal: AbortSignal.timeout(ms || 9000) };
+  const tok = env(e, "FB_TOKEN", "");
+  const init = { method, headers: tok ? { authorization: "Bearer " + tok } : {}, signal: AbortSignal.timeout(ms || 9000) };
   if (method === "GET") for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
   else init.body = new URLSearchParams(params || {});
   let res, j = null;
@@ -168,7 +181,8 @@ export async function pageOf(e) {
   const stops = 1000 * (about.expires_at || 0), end = Math.min(stops || Infinity, 1000 * (about.data_access_expires_at || 0) || Infinity);
   const may = Array.isArray(about.scopes) && about.scopes.length ? about.scopes : null, short = !!stops && stops - Date.now() < 3 * 864e5;
   const ig = me.instagram_business_account;
-  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end < Infinity ? new Date(end).toISOString() : null, short, may };
+  const page = { id: me.id, name: me.name || "", ig: ig ? { id: ig.id, username: ig.username || "" } : null, until: end < Infinity ? new Date(end).toISOString() : null,
+    ends: stops ? new Date(stops).toISOString() : null, short, sure: about.expires_at != null, may };
   Object.defineProperty(page, "token", { value: own });       /* hidden: it can't slip into a log line or an answer */
   PAGES.set(tok, { at: Date.now(), page });
   return page;

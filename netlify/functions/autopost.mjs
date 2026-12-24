@@ -1,7 +1,7 @@
 /* ────────────────────────────────────────────────────────────────────────────
    VANNATAMIL NEWS — a new YouTube video goes to Facebook and Instagram by itself
 
-   Every 15 minutes this looks at the channel. A video uploaded since the last look is sent
+   Every 15 minutes this looks at the channel. A new video that nobody has put there by hand is sent
      · to the Facebook Page: its title and the YouTube link (Facebook adds the picture)
      · to Instagram: its thumbnail, with the title and the short link in the caption
    The video file itself cannot be sent: YouTube does not let programs download videos.

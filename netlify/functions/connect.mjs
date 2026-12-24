@@ -6,7 +6,8 @@
    The channel connects Facebook and Instagram itself, in the newsroom: Settings → Facebook and Instagram.
    The page sends the business's key here, together with the sign-in of the person who pasted it. This checks
    that the person is the newsroom's owner, asks Meta what the key may do, and keeps it in Netlify's own
-   store. The key never comes back out: not to the owner, not to a visitor, not into a log.
+   store. What Facebook's window gives ends after an hour or two, so the app's secret is kept there as well:
+   with it the server gets one that lasts. Neither comes back out: not to the owner, not to a visitor, not into a log.
    ──────────────────────────────────────────────────────────────────── */
 import { getStore } from "@netlify/blobs";
 import { connect } from "../lib/connect.mjs";
@@ -21,8 +22,8 @@ export default async (request) => {
   try {
     const strong = name => getStore({ name, consistency: "strong" });
     const jwt = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    const [code, body] = await connect(process.env, jwt, ask, strong("channel"), strong("autopost"));
-    if (body.error) console.log("connect:", ask.action, "—", body.error);
+    const [code, body, note] = await connect(process.env, jwt, ask, strong("channel"), strong("autopost"));
+    if (body.error || note) console.log("connect:", String(ask.action).slice(0, 20), "—", body.error || "done", note ? "(" + note + ")" : "");
     return say(code, body);
   } catch (err) {
     console.error("connect:", scrub(err && err.message));

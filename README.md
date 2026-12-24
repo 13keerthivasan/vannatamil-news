@@ -8,6 +8,7 @@ vannatamil-news/
 ├── public/
 │   ├── index.html               the whole website + admin panel
 │   ├── logo.png                 picture shown when the home page is shared
+│   ├── favicon.ico, icon.png, apple-touch-icon.png   the icon in browser tabs, on Google and on telephones
 │   ├── 404.html                 what a wrong address shows
 │   ├── _redirects               short addresses, and those of the earlier site
 │   ├── here.txt                 lets the first address find out that the domain answers
