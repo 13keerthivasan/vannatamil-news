@@ -242,8 +242,9 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 
 /* ═══════════ LEAD BLOCK ═══════════ */
 .top{grid-template-columns:minmax(0,1.62fr) minmax(0,.94fr) minmax(0,.78fr)}
-.asis :is(h1,h2,h3,h4){overflow-wrap:normal!important}
+.asis :is(h1,h2,h3,h4){overflow-wrap:normal!important;width:min-content!important}
 .lead h1{font-size:clamp(30px,3.9vw,46px);font-weight:700;line-height:1.1;letter-spacing:-.022em;margin-block:4px 14px}
+html[lang="ta"] :is(.lead,.article) h1{line-height:1.2}      /* the signs above and below Tamil letters need room */
 .lead:hover h1{color:var(--accent)}
 .lead .dek{font-size:17.5px;line-height:1.66;color:var(--ink-2);margin-bottom:14px;max-width:60ch}
 .lead .dek.more{color:var(--muted);font-size:16px}
@@ -298,12 +299,15 @@ a:hover .pl i{background:var(--live-f);border-color:var(--live-f);transform:scal
 .ad.sb{min-height:256px}
 .adlive{position:relative;text-align:center}
 .adlive img{display:block;width:100%;height:auto;margin-inline:auto}
-.adlive.lb img{max-width:970px}
 .adlive.sb img{max-width:300px}
+.adtag a{color:var(--accent);border-bottom:1px solid currentColor;margin-inline-start:9px}
+/* The wide banner fills its place from edge to edge. On a screen wider than the picture its ends run on: --l and --r are
+   the colours along its left and right side, see adEnds. Never larger than the picture is, so it stays sharp. */
+.adlive .adband{background:var(--l,none) 0 0/50.1% 100% no-repeat,var(--r,none) 100% 0/50.1% 100% no-repeat}
+.adlive .adband .pic{max-width:min(clamp(970px,58vw,1240px),var(--w,970px))}
+.adlive.lb .adtag{margin-bottom:9px;color:var(--muted)}
 .adtag{display:block;font:600 9.5px/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
 
-.topad{padding-top:22px}
-.topad:not([hidden])+main .phead{margin-top:22px}
 
 /* ═══════════ CARDS ═══════════ */
 .g{display:grid;gap:var(--gut) var(--gut)}
@@ -510,6 +514,20 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
   .top.full :is(.feed,.picks,.index)>a{flex:2 0 auto}
   .top.full :is(.feed,.picks,.index)>a:is(:first-child,:last-child){flex-grow:1}
 }
+@media (min-width:761px) and (max-width:900px){.cols.top{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media (min-width:761px) and (max-width:1140px){
+  .cols.top>*:nth-child(2){padding-inline-end:0}
+  .cols.top.full>*>.feed{height:100%}
+  .cols.top.full .feed>a{display:flex;flex-direction:column;justify-content:center;flex:2 0 auto}
+  .cols.top.full .feed>a:first-child{justify-content:flex-start;flex-grow:1}
+  .cols.top.full .feed>a:last-child{justify-content:flex-end;flex-grow:1}
+  /* below them: the live box and the ad on the left, the list beside both */
+  .top>.railcol .rail{grid-template-rows:auto minmax(0,1fr)}
+  .top>.railcol .rail>.rblk{grid-column:2;grid-row:1/3}
+  .top>.railcol .rail>:is(.ad,.adlive){grid-column:1;grid-row:2}
+}
+/* what is left of the column under the main story stands above the line there: the last cards end where the other columns end */
+@media (min-width:761px){.cols.top.full>:first-child{display:flex;flex-direction:column;justify-content:space-between}}
 @media (min-width:761px) and (max-width:1320px){
   .top .fi{grid-template-columns:minmax(0,1fr) 76px;gap:13px}
   .top .index>a{grid-template-columns:24px minmax(0,1fr);gap:10px}
@@ -663,7 +681,6 @@ html[lang="ta"] .lvtag{letter-spacing:0;font-size:12px}
   </form>
 </div>
 
-<div class="wrap topad" id="topad" hidden></div>
 
 <main id="view"></main>
 
@@ -769,6 +786,7 @@ const T={
  replays:{ta:"முந்தைய நேரலைகள்",en:"Past live streams"},
  liveChat:{ta:"நேரலை அரட்டை",en:"Live chat"},
  chatNote:{ta:"ஒளிபரப்பு தொடங்கியதும் YouTube நேரலை அரட்டை இங்கே தோன்றும். கருத்துகள் சேனல் விதிமுறைகளுக்கு உட்பட்டவை.",en:"The YouTube live chat appears here once a broadcast starts. Comments are subject to the channel's rules."},
+ watchOn:{ta:"வீடியோவைப் பாருங்கள்",en:"Watch the video"},
  readOn:{ta:"முழுவதும் படிக்க",en:"Read the full story"},
  related:{ta:"தொடர்புடைய செய்திகள்",en:"Related stories"},
  shareOn:{ta:"பகிருங்கள்",en:"Share"}, copyLink:{ta:"இணைப்பை நகலெடு",en:"Copy link"}, copied:{ta:"நகலெடுக்கப்பட்டது",en:"Link copied"},
@@ -787,7 +805,8 @@ const T={
  adTitle:{ta:"எங்களுடன் விளம்பரம் செய்யுங்கள்",en:"Advertise with us"},
  adSub:{ta:"உள்ளூர் வியாபாரங்கள் முதல் பிராண்டுகள் வரை — டெல்டா மாவட்டங்களின் வாசகர்களை நேரடியாகச் சென்றடையுங்கள்.",en:"From local shops to brands — reach readers across the delta districts directly."},
  adSlot:{ta:"விளம்பர இடம்",en:"Ad slot"},
- adLead:{ta:"மேல் பேனர் · 970×250 அல்லது 728×90",en:"Leaderboard · 970×250 or 728×90"},
+ adPut:{ta:"இங்கே விளம்பரம் வை",en:"Put an ad here"},
+ adLead:{ta:"அகல பேனர் · 970×250 அல்லது 728×90",en:"Leaderboard · 970×250 or 728×90"},
  adSide:{ta:"பக்கப்பட்டி · 300×250",en:"Sidebar · 300×250"},
  adCta:{ta:"இந்த இடத்தைப் பதிவு செய்ய",en:"Book this space"},
  followAll:{ta:"எங்களைத் தொடருங்கள்",en:"Follow us everywhere"},
@@ -1038,22 +1057,49 @@ function fig(key,o){o=o||{};
 function dline(o,withPlace,noRead){
  const p=withPlace&&L(o.place)?`<span class="dpl">${esc(L(o.place))}</span><i class="dot"></i>`:"";
  const r=(!noRead&&o.read)?`<i class="dot"></i><span>${o.read} ${esc(t("minRead"))}</span>`:"";
- return `<span class="dline">${p}<span class="tnum">${esc(relTime(tsOf(o)))}</span>${r}</span>`;
+ return `<span class="dline">${p}<span class="tnum">${esc(o.guide?L(o.guide):relTime(tsOf(o)))}</span>${r}</span>`;
 }
-function items(){
- const a=STORIES.map(s=>({kind:"story",id:s.id,cat:s.cat,h:s.h,d:s.d,img:s.img,vid:s.vid,ts:tsOf(s),place:s.place,read:s.read,lead:s.lead,tags:s.tags,href:storyHref(s.id)}));
- const storyVids=new Set(STORIES.map(s=>s.vid).filter(Boolean));
- const b=VIDEOS.filter(v=>!storyVids.has(v.vid)).map(v=>({kind:"video",id:v.vid,cat:v.cat,h:v.h,img:v.vid,vid:v.vid,ts:tsOf(v),series:v.series,href:"#/video/"+encodeURIComponent(v.vid)}));
+/* The built-in stories are of September 2026. As soon as there is news, the reports among them are only found by a search or
+   by their address (every); the guides and features stay at the end of their own sections, with a word in place of a date (.guide). */
+const GUIDE={guide:P("வழிகாட்டி","Guide"),feature:P("சிறப்புக் கட்டுரை","Feature"),series:P("சிறுகதை","Short story")};
+function items(every){
+ const live=!every&&VIDEOS.some(v=>v.ts!=null);
+ const a=STORIES.filter(s=>!live||s.mins==null||s.sample).map(s=>({kind:"story",id:s.id,cat:s.cat,h:s.h,d:s.d,img:s.img,vid:s.vid,ts:tsOf(s),place:s.place,read:s.read,lead:s.lead,tags:s.tags,href:storyHref(s.id),
+  guide:s.sample?GUIDE[(s.tags.en||[]).includes("Guide")||s.cat==="technology"?"guide":"feature"]:null}));
+ const storyVids=new Set(a.map(s=>s.vid).filter(Boolean));
+ const b=VIDEOS.filter(v=>!storyVids.has(v.vid)).map(v=>({kind:"video",id:v.vid,cat:v.cat,h:v.h,img:v.vid,vid:v.vid,ts:tsOf(v),series:v.series,short:v.short,onair:v.onair,guide:v.series?GUIDE.series:null,href:"#/video/"+encodeURIComponent(v.vid)}));
  return a.concat(b).sort((x,y)=>y.ts-x.ts);
 }
 const byCat=id=>items().filter(i=>i.cat===id);
+/* The main story: an article the newsroom has marked, for 24 hours. Otherwise simply the newest news, an article or a video.
+   Shorts and recorded broadcasts make a poor big picture, so they step back for a news video that is up to six hours older. */
+function topStory(all){
+ const mark=all.find(i=>i.kind==="story"&&i.lead&&Date.now()-i.ts<864e5); if(mark)return mark;
+ const news=all.filter(i=>!i.guide), first=news[0], big=news.find(i=>!i.short&&!i.onair);
+ return big&&first.ts-big.ts<=6*36e5?big:first||all[0];
+}
 const vidItems=()=>items().filter(i=>i.vid);
+/* section-begin */
+/* YouTube doesn't say what a video is about, the headline does. Special fields first. Then a politician everybody knows
+   makes it state news, and a place, an office or a local matter makes it local news, even with a party in it. Whatever is
+   left is about Tamil Nadu as a whole. Tamil changes the ends of words, so names stand here without their last sign. */
+const SECTIONS=[
+ ["entertainment",/சினிமா|நடிகர்(?! ?விஜய்)|நடிகை|இயக்கு[நன]ர்|இசையமைப்பாளர்|திரையரங்க|திரைப்படம் வெளியீ|ரசிகர் மன்ற|ரஜினி|தனுஷ்|டிரெய்லர்|டீசர்|trailer|teaser|box office|பாக்ஸ் ஆபி|பிக் ?பாஸ்/iu],
+ ["sports",/கிரிக்கெட்|கபடி|கால்பந்|ஹாக்கி|கைப்பந்|வாலிபால்|சதுரங்க|செஸ் |ஒலிம்பிக்|ஐபிஎல்|சூப்பர் கிங்ஸ்|உலகக் ?கோப்பை|சிலம்ப|ஜல்லிக்கட்டு|மஞ்சுவிரட்டு|விளையாட்டு|மாரத்தான்|தடகள|தங்கப் ?பதக்க|\b(?:ipl|csk|cricket|kabaddi)\b/iu],
+ ["technology",/விண்வெளி|இஸ்ரோ|ராக்கெட்|செயற்கைக் ?கோள்|செயற்கை நுண்ணறிவு|செல்போன் செயலி|மொபைல் செயலி|புதிய செயலி|ஸ்மார்ட்போன்|சைபர்|ஆன்லைன் மோசடி|இணைய மோசடி|டிஜிட்டல்|\b(?:isro|upi|ai)\b/iu],
+ ["business",/தங்க(?:ம்|த்தின்)? விலை|வெள்ளி விலை|பங்குச் ?சந்தை|ரியல் எஸ்டேட்|ஜிஎஸ்டி|வணிகர்|வியாபாரி|வர்த்தக|ஏற்றுமதி|இறக்குமதி|முதலீட்டாளர்|தொழில் ?முனைவோர்|பெட்ரோல் விலை|டீசல் விலை|சிலிண்டர் விலை|சென்செக்ஸ்|பட்ஜெட்|\b(?:gst|msme|sensex)\b/iu],
+ ["tamil-nadu",/முதல்வர|முதலமைச்சர|ஸ்டாலின|உதயநிதி|விஜய்|விஜயை|விஜயிட|விஜயின|விஜயகாந்த|எடப்பாடி|பழனிசாமி|அண்ணாமலை(?!ய)|annamalai|சீமான|seeman|திருமாவளவ|திருமா |வைகோ|சசிகலா|பிரேமலதா|தமிழிசை|நயினார|nainar|அன்புமணி|ஆதவ்|ஆதவ |aadhav|மாணிக்கம் தாகூர|செல்லூர் ராஜு|பொன் ராதா|அன்பில் மகேஷ|பிடிஆர|சபாநாயகர|எதிர்க்கட்சி|சட்டப்பேரவை|சட்டமன்ற|நாடாளுமன்ற|மறு ?வரையறை|மோடி|ராகுல|\b(?:cm|ptr)\b/iu],
+ ["district",/மாவட்ட|ஆட்சியர|நகராட்சி|ஊராட்சி|மாநகர|கிராம|அருகே|கோவில|கோயில|பள்ளி|மருத்துவ|விவசாயி|விபத்து|வன(?:த்)?துறை|போலீஸ|புதுச்சேரி|புதுவை|காரைக்கால|சென்னை|மதுரை|திருச்சி|கோவை|சேலம|சேலத்த|தஞ்சை|நாகை|நாகப்பட்டின|நெல்லை|திருநெல்வேலி|தூத்துக்குடி|கன்னியாகுமரி|திண்டுக்கல|தேனி|சிவகங்கை|விருதுநகர|புதுக்கோட்டை|நாமக்கல|ஈரோடு|ஈரோட்ட|நீலகிரி|ஊட்டி|தர்மபுரி|தருமபுரி|கிருஷ்ணகிரி|திருவண்ணாமலை|மயிலாடுதுறை|செங்கல்பட்ட|திருப்பத்தூர|தென்காசி|சீர்காழி|நெய்வேலி|பண்ருட்டி|வால்பாறை|கும்பகோண|வேளாங்கண்ணி|(?:புர|சல|ச்சல|பேட்டை|பாக்க|கோட்டை|குறிச்சி|பாளைய|குன்ற)(?:ம்|த்த)|குறிச்சி|பேட்டை|குறிஞ்சிப்பாடி|(?:பாடி|பட்டி|குடி|வாயல)யி?ல்|(?:கடல|வேல|அர|கர|திருப்ப|அரியல|பெரம்பல|திருவள்ள|தஞ்சாவ|திருவார|நல்ல|கோவில|கொளத்த|புத்த|ஆத்த|ஒச|பொள்ளாச்ச)(?:ூர|ி)/u],
+];
+const sectionOf=title=>(SECTIONS.find(s=>s[1].test(title||""))||["tamil-nadu"])[0];
+/* section-end */
 
 /* ═══════════ ROOM ═══════════
    The same numbers as in the styles, see WIDE SCREENS. Wide screens show more stories, not just bigger ones. */
 const [DESK,TRIO,...ROOM]=[1141,1500,1800,2200].map(n=>window.matchMedia(`(min-width:${n}px)`));
+const PAD=window.matchMedia("(min-width:761px) and (max-width:1140px)");      /* two columns at the top */
 const room=()=>ROOM.filter(m=>m.matches).length;   /* 0 up to 1800 pixels, 1 on a full-size desktop screen, 2 beyond 2200 */
-const perRow=()=>4+room();
+const perRow=()=>PAD.matches?3:4+room();
 /* how many of a list to show so that the last row is full, as long as there is more */
 const fillRows=(list,n,per)=>Math.min(list.length,Math.ceil(n/per)*per);
 /* a block of cards; when there are too few for one row, they share it */
@@ -1067,20 +1113,21 @@ function evenCards(list){
  const tall=list.map(i=>cardTall(i,px)+23.2*plain(L(i.d),14.5,px)), goal=Math.max(...tall);
  return list.map((i,k)=>{
   const s=px&&STORIES.find(x=>x.id===i.id), all=s?paras(s).join(" "):"", free=Math.floor((goal-tall[k]-9)/23.2);
-  return card(i,{dek:true,more:all&&free>1?clip(all,free*(px-29)/(13*ems(all)/all.length)):""}) });
+  return card(i,{dek:true,more:all&&free>1?clip(all,free*(px-29)/(12.6*ems(all)/all.length)):""}) });
 }
-const pairUnder=list=>list.length?`<div class="g g2" style="margin-top:36px;padding-top:28px;border-top:1px solid var(--rule)">${list.map(i=>card(i)).join("")}</div>`:"";
+const pairUnder=(list,foot)=>list.length||foot&&foot.length?`<div class="g g2" style="margin-top:36px;padding-top:28px;border-top:1px solid var(--rule)">${list.map(i=>card(i)).concat((foot||[]).map(i=>card(i,{bare:true}))).join("")}</div>`:"";
 const picks=(list,bare)=>`<div class="picks">${list.map(i=>card(i)).concat((bare||[]).map(i=>card(i,{bare:true}))).join("")}</div>`;
 
-/* How tall things will be, from the length of their headlines. Right to within a line, and known before anything is drawn.
-   Every line loses about half a word at its end. */
-const ems=s=>{s=String(s||"");return s.length*.48+(s.match(/[\u0b80-\u0bff]/g)||[]).length*.17};      /* width of a text, in letter heights */
-const linesOf=(s,size,px)=>Math.max(1,Math.ceil(ems(s)*size/Math.max(size,px-2.2*size)));
-const plain=(s,size,px)=>s?linesOf(s,size*.9,px):0;                                  /* running text: narrower letters */
+/* How tall things will be, from the length of their headlines, known before anything is drawn. WIDTHS: the signs of the
+   headline font, in fifteenths of the letter height for Tamil and in thirty-thirds for the others. */
+const WIDTHS=["000e0kngdfq000eeg0ggzd000gb0g0le000sd000dle000efaehkeiinmq0000a4048000dak0okx000g000000j","9cgjjjq9ddjj9a9ajjjjjjjjjjajjjjijommplkprddolwqqlqnjlpnzomljjjjjjklhljdimbblbwmkllhgdmktljhjjjj"].map((s,i)=>[...s].map(x=>parseInt(x,36)*(i?.03:.067)));
+const ems=s=>{ let n=0; for(const x of String(s||"")){ const c=x.codePointAt(0), a=c-0xb80, b=c-32; n+=a>=0&&a<88?WIDTHS[0][a]:b>=0&&b<95?WIDTHS[1][b]:c<0x2000||c>0x2fff?c>0xffff?1.25:c===0x200d||c>=0xfe00&&c<0xfe10?0:.6:c===0x2014||c===0x2026?.95:.5 } return n};      /* width of a text, in letter heights */
+const linesOf=(s,size,px)=>{ let n=1,x=0; for(const [,w,gap] of String(s||"").matchAll(/([^\s-]*-|[^\s-]+)(\s*)/g)){ const q=ems(w)*size; if(x&&x+q>px){n++;x=0} x+=q+(gap?.26*size:0) } return n};
+const plain=(s,size,px)=>s?linesOf(s,size*.87,px):0;                                 /* running text: narrower letters */
 const rowTall=(i,px,p)=>{const pic=!!imgOf(i.img); return 41+Math.max(pic?92:0,55+24.8*linesOf(L(i.h),18.5,pic?px-(p||108):px))};
 const cardTall=(i,px)=>imgOf(i.img)?109+px*.5625+23.8*linesOf(L(i.h),17.5,px):113+25.8*linesOf(L(i.h),19,px);
 const bareTall=(i,px)=>96+23.8*linesOf(L(i.h),17.5,px);
-const lineTall=(i,px)=>31+22*linesOf(L(i.h),15.5,px-48);
+const lineTall=(i,px)=>31+22*linesOf(L(i.h),15.5,px-(innerWidth<1321?34:48));
 /* goes down a list and takes every story that still fits, looking past at most three that are too tall */
 function fill(list,space,tall,min,max){
  const got=[]; let h=0,skip=0;
@@ -1094,36 +1141,41 @@ function fill(list,space,tall,min,max){
 function topPlan(li,near,far,home){
  const s=STORIES.find(x=>x.id===li.id), body=s?paras(s):[], few=near.length<4;
  const done=(o,used)=>{const u=new Set(used), free=i=>!u.has(i); return {...o,rest:near.filter(free),spare:far.filter(free)}};
- if(!DESK.matches){                                                                  /* phones and tablets: the usual numbers */
+ const pad=PAD.matches;
+ if(!DESK.matches&&!pad){                                                            /* phones: the usual numbers */
   const pool=near.concat(far), feed=pool.splice(0,home||few?5:4), under=!home&&few?pool.splice(0,2):[], mine=new Set(near);
   const more=(home?pool:pool.filter(i=>!mine.has(i))).slice(0,5);
   return done({feed,pick:[],bare:[],under,more,text:home?clip(body[0],185):"",full:false},feed.concat(under,more));
  }
- const four=room()>0, W=Math.min(innerWidth,2600), line=W-2*Math.max(24,Math.min(56,W*.022)), g=four?30:28;
- const part=n=>line*n/(four?4.655:3.34);                                             /* the shares of .cols.top */
- const leadW=part(four?1.8:1.54)-g, feedW=part(four?1.045:1.04)-2*g, pickW=part(.935)-2*g, railW=(four?Math.max(330,part(.875)):part(.76))-g;
- const size=four?Math.max(46,Math.min(62,W*.024)):Math.max(37,Math.min(46,W*.033)), all=body.join(" ");
- const base=(imgOf(li.img)?leadW*.5625+(home?208+18.6*plain(L(li.h)+" · "+CONFIG.site.name,12,leadW):100):home?177:79)+size*1.1*linesOf(L(li.h),size,leadW)+(L(li.d)?29*plain(L(li.d),17.5,leadW):-14);
+ const four=room()>0, W=Math.min(innerWidth,2600), line=W-2*Math.max(24,Math.min(56,W*.022)), g=pad?22:four?30:28;
+ const slim=pad&&W<901, part=n=>line*n/(slim?2.35:pad?2.5:four?4.655:3.34);                                             /* the shares of .cols.top */
+ const leadW=part(slim?1.35:pad?1.5:four?1.8:1.54)-g, feedW=pad?part(1)-g:part(four?1.045:1.04)-2*g, pickW=part(.935)-2*g, railW=(four?Math.max(330,part(.875)):part(.76))-g;
+ const size=pad?Math.max(30,Math.min(46,W*.039)):four?Math.max(46,Math.min(62,W*.024)):Math.max(37,Math.min(46,W*.033)), all=body.join(" ");
+ const base=(imgOf(li.img)?leadW*.5625+(home?li.kind==="video"?165:208+18.6*plain(L(li.h)+" · "+CONFIG.site.name,12,leadW):100):home?177:79)+size*(LANG==="ta"?1.2:1.1)*linesOf(L(li.h),size,leadW)+(L(li.d)?29*plain(L(li.d),17.5,leadW):-14);
  /* n lines of the story itself, under the main headline */
- const words=n=>all&&clip(all,Math.max(185,n*(leadW-32)/(14.4*ems(all)/all.length))), wordsTall=x=>x?14+26.6*plain(x,16,leadW):0;
+ const words=n=>all&&clip(all,Math.max(185,n*(leadW-32)/(13.9*ems(all)/all.length))), wordsTall=x=>x?14+26.6*plain(x,16,leadW):0;
  const once=(f,...a)=>{const m=new Map(); return i=>{if(!m.has(i))m.set(i,f(i,...a)); return m.get(i)}};
- const row=once(rowTall,feedW,W<1321?89:108), big=once(cardTall,pickW), pair=once(cardTall,(leadW-g)/2), small=once(bareTall,pickW), short=once(lineTall,railW);
+ const row=once(rowTall,feedW,W<1321?89:108), big=once(cardTall,pickW), pair=once(cardTall,(leadW-g)/2), line2=once(bareTall,(leadW-g)/2), small=once(bareTall,pickW), short=once(lineTall,railW);
  const stock=near.slice(0,40).concat(far.slice(0,40)), mine=new Set(near), none={got:[],h:0};
- /* try a few heights, fill every column up to it, and keep the one that leaves the least empty space.
-    583: the live box and the ad on the right */
+ /* what stands on the right anyway: the live box, the heading of the list and the ad */
+ const ad=CONFIG.ads.sidebar, side=pad?0:206+24.8*linesOf(t("liveNow"),20,railW-44)+22.7*plain(t("liveDesc"),14,railW-44)+31*linesOf(t("mostRead"),Math.min(25,W*.021),railW)+(adOk(ad)?18+Math.min(300,railW)*(ad.w>0&&ad.h>0?ad.h/ad.w:.834):256);
+ /* try a few heights, fill every column up to it, and keep the one that leaves the least empty space */
  let best;
- for(let top=1000;top<=1360;top+=15)for(const u of [0,1,2]){
+ const low=pad?760:1000;
+ for(let top=low;top<=1360;top+=15)for(const u of [0,1,2])for(const v of all?[0]:[0,1,2])for(const k of u+v?[0,1,2,3]:[0]){
   let pool=stock; const take=x=>{const t=new Set(x.got); pool=pool.filter(i=>!t.has(i)); return x};
-  const a=take(fill(pool,top+40,row,4,10)), b=four?take(fill(pool,top+49,big,2,5)):none, c=four?take(fill(pool,top+49-b.h,small,0,2)):none;
-  const under=pool.slice(0,2*u); take({got:under});                                  /* u rows of two cards under the main story */
-  let own=base+(u?65-g:0); for(let k=0;k<2*u;k+=2)own+=g-49+Math.max(0,...under.slice(k,k+2).map(pair));
-  const d=fill(home?pool:pool.filter(i=>!mine.has(i)),top-583,short,3,10);
-  const text=words(Math.min(12,Math.floor((top-own-14)/26.6))), lead=own+wordsTall(text), rest=[a.h-40,d.h+583].concat(four?b.h+c.h-49:[]);
-  const most=Math.max(lead,...rest), loss=2*(most-lead)+rest.reduce((x,y)=>x+most-y,0)+u*25+(most-1000)/10;
-  if(!best||loss<best.loss)best={loss,feed:a.got,pick:b.got,bare:c.got,under,more:d.got,text};
+  const a=take(fill(pool,top+40,row,pad?3:4,10)), b=four?take(fill(pool,top+49,big,2,5)):none, c=four?take(fill(pool,top+49-b.h,small,0,2)):none;
+  const under=pool.slice(k,k+2*u); take({got:under});                                /* u rows of two cards under the main story, looking past the first k stories */
+  const foot=pool.slice(k,k+2*v); take({got:foot});                                  /* and v rows of two headlines without a picture */
+  if(under.length<2*u||foot.length<2*v)continue;                                     /* never half a row */
+  let own=base+(u+v?65-g:0); for(let k=0;k<2*u;k+=2)own+=g-49+Math.max(0,...under.slice(k,k+2).map(pair)); for(let k=0;k<2*v;k+=2)own+=g-49+Math.max(0,...foot.slice(k,k+2).map(line2));
+  const last=home?pool:pool.filter(i=>!mine.has(i)), d=pad?{got:last.slice(0,5)}:fill(last,top-side,short,3,10);     /* tablets: the right column stands below */
+  const text=words(Math.min(12,Math.floor((top-own-14)/26.6))), lead=own+wordsTall(text), rest=[a.h-44].concat(pad?[]:d.h+side,four?b.h+c.h-49:[]);
+  const most=Math.max(lead,...rest), loss=2*(most-lead)+rest.reduce((x,y)=>x+most-y,0)+u*25+k*3+(most-low)/10;
+  if(!best||loss<best.loss)best={loss,tall:[lead,...rest],feed:a.got,pick:b.got,bare:c.got,under,foot,more:d.got,text};
  }
- const used=best.feed.concat(best.pick,best.bare,best.under,best.more);
- return done({...best,full:used.length<stock.length},used);
+ const used=best.feed.concat(best.pick,best.bare,best.under,best.foot,best.more);
+ return done({...best,full:Math.max(...best.tall)-Math.min(...best.tall)<280},used);
 }
 
 /* ═══════════ BLOCKS ═══════════ */
@@ -1141,22 +1193,41 @@ function adLive(cfg){
  return true;
 }
 function adSlot(kind){
- const cfg=kind==="lb"?CONFIG.ads.leaderboard:CONFIG.ads.sidebar;
- if(!adOk(cfg))return adBox(kind,"#/advertise");
- const href=adHref(cfg.href), size=cfg.w>0&&cfg.h>0?` width="${Number(cfg.w)}" height="${Number(cfg.h)}"`:"";
- const img=`<img src="${esc(cfg.img)}"${size} alt="${esc(cfg.alt||t("adWord"))}"${kind==="lb"?"":' loading="lazy"'} decoding="async">`;
- return `<div class="adlive ${kind}"><span class="adtag">${esc(t("adWord"))}</span>`+
-  (href?`<a href="${esc(href)}" target="_blank" rel="noopener sponsored">${img}</a>`:img)+`</div>`;
+ const cfg=kind==="lb"?CONFIG.ads.leaderboard:CONFIG.ads.sidebar, staff=SB.isStaff();       /* who may change the ads gets there with one click */
+ if(!adOk(cfg))return staff?adBox(kind,"#/admin/ads",t("adPut")):adBox(kind,"#/advertise");
+ const href=adHref(cfg.href), size=cfg.w>0&&cfg.h>0?` width="${Number(cfg.w)}" height="${Number(cfg.h)}"`:"", lb=kind==="lb";
+ const mine=SB.url&&String(cfg.img).startsWith(SB.url+"/storage/");      /* from our own store: its pixels may be read */
+ const img=`<img class="pic" src="${esc(cfg.img)}"${size}${mine?' crossorigin="anonymous"':""} alt="${esc(cfg.alt||t("adWord"))}" loading="lazy" decoding="async">`;
+ const pic=href?`<a href="${esc(href)}" target="_blank" rel="noopener sponsored">${img}</a>`:img;
+ return `<div class="adlive ${kind}"><span class="adtag">${esc(t("adWord"))}${staff?`<a href="#/admin/ads">${esc(t("edit"))}</a>`:""}</span>`+
+  (lb?`<div class="adband"${cfg.w>0?` style="--w:${Number(cfg.w)}px"`:""}>${pic}</div>`:pic)+`</div>`;
+}
+/* The colours along one side of a picture (l, r, t, b), from one end to the other. Nothing for a transparent side,
+   or for a picture of another site, which the browser doesn't let us look into. */
+function edgeOf(im,side){
+ const w=im.naturalWidth, h=im.naturalHeight, up=side==="l"||side==="r", deep=Math.max(1,Math.round((up?w:h)*.006)), out=[];
+ try{
+  const c=document.createElement("canvas"); c.width=up?1:240; c.height=up?240:1; const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingQuality="high";
+  g.drawImage(im,side==="r"?w-deep:0,side==="b"?h-deep:0,up?deep:w,up?h:deep,0,0,c.width,c.height);
+  const d=g.getImageData(0,0,c.width,c.height).data;
+  for(let k=0;k<12;k++){ const s=[0,0,0,0]; for(let j=k*20;j<k*20+20;j++)for(let z=0;z<4;z++)s[z]+=d[j*4+z]/20; if(s[3]<250)return null; out.push("rgb("+s.slice(0,3).map(Math.round).join(",")+")") }
+  return out;
+ }catch(e){return null}
+}
+function adEnds(im){
+ const band=im.closest(".adband"); if(!band||!im.naturalWidth)return;
+ [["--l","l"],["--r","r"]].forEach(([v,side])=>{ const e=edgeOf(im,side); if(e)band.style.setProperty(v,"linear-gradient("+e.map((x,i)=>x+" "+((i+.5)/12*100).toFixed(1)+"%").join(",")+")") });
 }
 /* the empty box that sells the space */
-function adBox(kind,href){
+function adBox(kind,href,say){
  return `<div class="ad ${kind}"><div><div class="l">${esc(t("adSlot"))}</div>`+
   `<div class="s">${esc(kind==="lb"?t("adLead"):t("adSide"))}</div>`+
-  `<a class="c" href="${esc(href)}"${/^https?:/.test(href)?' target="_blank" rel="noopener"':""}>${esc(t("adCta"))}</a></div></div>`;
+  `<a class="c" href="${esc(href)}"${/^https?:/.test(href)?' target="_blank" rel="noopener"':""}>${esc(say||t("adCta"))}</a></div></div>`;
 }
-/* A live banner sits at the top of every page (#topad), as the Advertise page promises.
-   Lower down on the page there is only the box that sells the space, and only while it is free. */
-const lbHouse=()=>adOk(CONFIG.ads.leaderboard)?"":`<section>${adSlot("lb")}</section>`;
+/* The wide banner stands between the blocks of a page, never above the news.
+   lbRow: booked or free, the front page and the video pages. lbLive: on the others, and only when it is booked. */
+const lbRow=()=>`<section>${adSlot("lb")}</section>`;
+const lbLive=()=>adOk(CONFIG.ads.leaderboard)?`<section data-booked>${adSlot("lb")}</section>`:"";
 function card(i,o){o=o||{};
  const c=CAT(i.cat), has=!o.bare&&!!imgOf(i.img);
  return `<a class="card${o.wide?" wide":""}${has||o.bare?"":" txt"}" href="${i.href}">`+
@@ -1223,36 +1294,38 @@ const V={};
 
 V.home=function(){
  const all=items();
- const lead=STORIES.find(s=>s.lead)||STORIES[0];
- const li=all.find(i=>i.kind==="story"&&i.id===lead.id);
+ const li=topStory(all), film=li.kind==="video";
  const lc=CAT(li.cat);
  const rest=all.filter(i=>i.id!==li.id), wide=room(), per=perRow();
- const {feed,pick,bare,under,more:idx,text,full}=topPlan(li,rest,[],true);
- const shown=new Set([li.id].concat(feed.concat(pick,bare,under).map(i=>i.id)));
+ const {feed,pick,bare,under,foot,more:idx,text,full}=topPlan(li,rest,[],true);
+ const shown=new Set([li.id].concat(feed.concat(pick,bare,under,foot||[]).map(i=>i.id)));
  const free=vidItems().filter(i=>!shown.has(i.id)), fresh=free.filter(i=>!idx.some(x=>x.id===i.id));
  const vids=(fresh.length>=per?fresh:free).slice(0,per);                             /* not what "more news" lists already, if possible */
  vids.forEach(i=>shown.add(i.id));
- const across=rest.filter(i=>!shown.has(i.id)&&!idx.some(x=>x.id===i.id)).slice(0,per);
+ const across=rest.filter(i=>!shown.has(i.id)&&!idx.some(x=>x.id===i.id)).slice(0,PAD.matches?4:per);
  across.forEach(i=>shown.add(i.id));
  const pics=vidItems().filter(i=>imgOf(i.img)&&i.id!==li.id);
  const gal=pics.filter(i=>!shown.has(i.id)).concat(pics.filter(i=>shown.has(i.id))).slice(0,wide?per+1:8);      /* pictures not seen above come first */
  const air=SOCIAL.posts.find(isStream), airPic=wide?(air||pics[0]&&{videoId:pics[0].vid}||{}).videoId:"";
- const duo=["business","technology","sports","entertainment","tamil-nadu","district"].map(id=>[id,byCat(id).length]).filter(x=>x[1])
-  .sort((a,b)=>(a[1]<2)-(b[1]<2)).map(x=>x[0]).slice(0,wide?3:2);                      /* a section with a single story only if there is no other */
+ /* two or three sections that have news of their own, first what isn't on the page yet. Without any news: the built-in stories */
+ const fresh2=id=>{const l=byCat(id).filter(i=>!i.guide&&Date.now()-i.ts<21*864e5), f=l.filter(i=>!shown.has(i.id)); return f.length>2?f:l};
+ let part=fresh2, duo=["tamil-nadu","district","entertainment","business","sports","technology"].filter(id=>fresh2(id).length>2);
+ if(duo.length<2){ part=byCat; duo=["business","technology","sports","entertainment","tamil-nadu","district"].map(id=>[id,byCat(id).length]).filter(x=>x[1]).sort((a,b)=>(a[1]<2)-(b[1]<2)).map(x=>x[0]) }
+ duo=duo.slice(0,wide?3:2);
 
  return `<div class="wrap">
 
  <section class="cols top${full?" full":""}" style="margin-top:34px">
    <div><a class="lead${imgOf(li.img)?"":" txt"}" href="${li.href}">
-     ${imgOf(li.img)?fig(li.img,{play:!!li.vid,alt:L(li.h)})+`<div class="cap">${esc(L(li.h))} · ${esc(CONFIG.site.name)}</div>`:""}
+     ${imgOf(li.img)?fig(li.img,{play:!!li.vid,alt:L(li.h)})+(film?"":`<div class="cap">${esc(L(li.h))} · ${esc(CONFIG.site.name)}</div>`):""}
      <div class="w">
        <span class="kicker" style="--kc:${lc.c}">${esc(L(lc))}</span>
        <h1>${esc(L(li.h))}</h1>
        ${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}
        ${text?`<p class="dek more">${esc(text)}</p>`:""}
-       <span class="btn" style="margin-block:16px 14px;padding:11px 20px">${esc(t("readOn"))}</span>
+       <span class="btn" style="margin-block:16px 14px;padding:11px 20px">${esc(t(film?"watchOn":"readOn"))}</span>
        ${dline(li,true)}
-     </div></a>${pairUnder(under)}
+     </div></a>${pairUnder(under,foot)}
    </div>
    <div><div class="feed">${feed.map(feedRow).join("")}</div></div>
    ${pick.length?`<div>${picks(pick,bare)}</div>`:""}
@@ -1267,7 +1340,7 @@ V.home=function(){
    ${cardGrid(vids)}
  </section>`:""}
 
- ${lbHouse()}
+ ${lbRow()}
 
  ${across.length?`<section>${eyebrow(t("across"),"var(--c-cyan)",t("viewAll"),"#/category/tamil-nadu")}
    <div class="cols c${across.length}">
@@ -1301,7 +1374,7 @@ V.home=function(){
 
  ${duo.length>1?`<section class="cols c${duo.length}">
    ${duo.map(id=>{const c=CAT(id);
-     return `<div>${eyebrow(L(c),c.c,t("viewAll"),"#/category/"+id)}<div class="slist">${byCat(id).slice(0,3).map(listRow).join("")}</div></div>`}).join("")}
+     return `<div>${eyebrow(L(c),c.c,t("viewAll"),"#/category/"+id)}<div class="slist">${part(id).slice(0,3).map(listRow).join("")}</div></div>`}).join("")}
  </section>`:""}
 
  ${SOCIAL.ok?`<section>${eyebrow(t("wall"),"var(--c-magenta)",t("viewAll"),"#/social")}
@@ -1324,10 +1397,10 @@ V.home=function(){
 
 const CATPAGE={n:24};
 /* the top of a section's page; what is left of its stories follows below */
-const catTop=id=>{const list=byCat(id); return topPlan(list[0],list.slice(1),items().filter(i=>i.cat!==id))};
+const catTop=id=>{const list=byCat(id), li=topStory(list); return topPlan(li,list.filter(i=>i.id!==li.id),items().filter(i=>i.cat!==id&&!i.guide))};
 function catHTML(id){
  const {rest,spare,more}=catTop(id), per=perRow(), shown=rest.slice(0,fillRows(rest,CATPAGE.n,per));
- const gap=DESK.matches&&shown.length===rest.length?(per-shown.length%per)%per:0;      /* the last row is filled up from other sections, each labelled */
+ const gap=(DESK.matches||PAD.matches)&&shown.length===rest.length?(per-shown.length%per)%per:0;      /* the last row is filled up from other sections, each labelled */
  return cardGrid(shown.concat(spare.concat(more).slice(0,gap)))+(rest.length>shown.length?moreBtn("cat",shown.length,rest.length):"");
 }
 V.category=function(id){
@@ -1338,16 +1411,17 @@ V.category=function(id){
    <h1>${esc(L(c))}</h1><p class="sub">${esc(LANG==="ta"?c.dTa:c.dEn)}</p></div></div>`;
  if(!list.length)return head+`<div class="wrap"><section>${emptyBox(t("soon"),t("soonD"),CONFIG.site.youtube,t("subscribe"))}</section></div>`;
  /* a section with only a few stories is topped up from the others, each still labelled with its own section */
- const li=list[0], {feed,pick,bare,under,more,text,full,rest}=catTop(id);
+ const li=topStory(list), {feed,pick,bare,under,foot,more,text,full,rest}=catTop(id);
  return head+`<div class="wrap">
   <section class="cols top${full?" full":""}" style="margin-top:34px">
    <div><a class="lead${imgOf(li.img)?"":" txt"}" href="${li.href}">${imgOf(li.img)?fig(li.img,{play:!!li.vid,alt:L(li.h)}):""}
      <div class="w"><span class="kicker" style="--kc:${c.c}">${esc(L(c))}</span>
-     <h1>${esc(L(li.h))}</h1>${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}${text?`<p class="dek more">${esc(text)}</p>`:""}${dline(li,true)}</div></a>${pairUnder(under)}</div>
+     <h1>${esc(L(li.h))}</h1>${L(li.d)?`<p class="dek">${esc(L(li.d))}</p>`:""}${text?`<p class="dek more">${esc(text)}</p>`:""}${dline(li,true)}</div></a>${pairUnder(under,foot)}</div>
    <div><div class="feed">${feed.map(feedRow).join("")}</div></div>
    ${pick.length?`<div>${picks(pick,bare)}</div>`:""}
    <div class="railcol"><div class="rail">${livePanel()}${indexBlock(t("mostRead"),more)}${adSlot("sb")}</div></div>
   </section>
+  ${lbLive()}
   ${rest.length?`<section>${eyebrow(t("latest"),c.c)}<div id="catbox" data-cat="${esc(id)}">${catHTML(id)}</div></section>`:""}
  </div>`;
 };
@@ -1361,7 +1435,7 @@ V.story=function(id){
   const st=ask("story:"+id,()=>fetchStory(id));
   return st==="wait"?busyBlock():st==="fail"?failBlock("story:"+id):V.notfound();
  }
- const c=CAT(s.cat), ts=tsOf(s), place=L(s.place), tags=L(s.tags)||[];
+ const c=CAT(s.cat), ts=s.sample?0:tsOf(s), place=L(s.place), tags=L(s.tags)||[];
  const trio=TRIO.matches, near=items().filter(i=>i.id!==s.id&&i.cat===s.cat), other=items().filter(i=>i.id!==s.id&&i.cat!==s.cat);
  /* with three columns: related stories with pictures on the left, other news on the right. Otherwise one column has the related ones. */
  const side=trio?near.concat(other).slice(0,3):[], used=new Set(side.map(i=>i.id));
@@ -1390,6 +1464,7 @@ V.story=function(id){
   ${side.length?`<aside class="side l">${eyebrow(t(near.length?"related":"latest"),c.c)}${picks(side)}</aside>`:""}
   <aside class="rail">${livePanel()}${rel.length?indexBlock(t(trio?"mostRead":"related"),rel):""}${adSlot("sb")}</aside>
  </div>
+ ${lbLive()}
  ${more.length?`<section>${eyebrow(t("latest"),"var(--accent)",t("viewAll"),"#/")}${cardGrid(more)}</section>`:""}
  </div>`;
 };
@@ -1411,11 +1486,11 @@ V.videos=function(){
   <section><div class="fstat"><i></i><span class="tnum">${news.length} ${esc(t("videosWord"))}</span>${SOCIAL.live.some(p=>p.source==="youtube")?`<span class="sep"></span><span>${esc(t("fromChannel"))}</span>`:""}</div>
    <div id="vidbox">${vidsHTML()}</div></section>
   ${series.length?`<section>${eyebrow(LANG==="ta"?"வண்ண நேரம் — சிறு கதைகள்":"Vanna Neram — short stories","var(--c-purple)")}${cardGrid(series,{big:true})}</section>`:""}
-  ${lbHouse()}</div>`;
+  ${lbRow()}</div>`;
 };
 
 V.video=function(vid){
- const it=items().find(i=>i.vid===vid);
+ const it=items(true).find(i=>i.vid===vid);
  if(!it){                                         /* a shared link to an older video */
   if(!VID_RE.test(vid||""))return V.notfound();
   const st=ask("video:"+vid,()=>fetchVideo(vid));
@@ -1437,6 +1512,7 @@ V.video=function(vid){
     <aside class="rail">${livePanel()}${adSlot("sb")}</aside>
    </div>
   </section>
+  ${lbLive()}
   ${rel.length?`<section>${eyebrow(t(side.length?"videos":"related"),c.c,t("viewAll"),"#/videos")}${cardGrid(rel)}</section>`:""}</div>`;
 };
 
@@ -1537,7 +1613,7 @@ V.social=function(){
       <div class="g fit" style="margin-top:32px" id="socialcards"></div></section>
     <section>${eyebrow(t("videos"),"var(--live)",t("viewAll"),"#/videos")}
       ${cardGrid(vidItems().slice(0,perRow()))}</section>
-    ${lbHouse()}</div>`;
+    ${lbRow()}</div>`;
  }
  if(!wallCount(WALL.f))WALL.f="all";                       /* that network has nothing to show any more */
  const avail=Object.keys(SRC).filter(k=>SOCIAL.posts.some(p=>p.source===k));
@@ -1548,7 +1624,7 @@ V.social=function(){
  return head+`<div class="wrap">
    <section>${feedStatus()}${tabs}
      <div id="wallbox">${wallHTML()}</div></section>
-   ${lbHouse()}
+   ${lbRow()}
    <section>${eyebrow(t("follow"),"var(--c-magenta)")}<div class="g fit" id="socialcards"></div></section>
  </div>`;
 };
@@ -1609,11 +1685,11 @@ V.advertise=function(){
  /* on this page "Book this space" opens WhatsApp with the space already named */
  const ask1=k=>"https://wa.me/"+s.whatsapp+"?text="+encodeURIComponent((LANG==="ta"?"வணக்கம், இந்த விளம்பர இடத்தைப் பதிவு செய்ய விரும்புகிறேன்: ":"Hello, I would like to book this ad space: ")+t(k));
  const packs=LANG==="ta"
-  ?[["மேல் பேனர்","970×250 · ஒவ்வொரு பக்கத்திலும்","அனைத்துப் பக்கங்களின் மேற்பகுதியில் தோன்றும், அதிகபட்சப் பார்வை."],
+  ?[["அகல பேனர்","970×250 · செய்திகளுக்கு நடுவில்","முகப்பில் வீடியோ செய்திகளுக்குக் கீழே முழு அகலத்தில், மற்ற பக்கங்களில் செய்திகளுக்கு நடுவில் தோன்றும்."],
     ["பக்கப்பட்டி கார்டு","300×250 · பக்கப்பட்டியில்","செய்திப் பக்கங்களில் வாசிப்பின் நடுவே தோன்றும்."],
     ["ஸ்பான்சர் பிரிவு","ஒரு பிரிவு முழுவதும்","ஒரு செய்திப் பிரிவை முழுமையாக ஸ்பான்சர் செய்யலாம்."],
     ["வீடியோ ஸ்பான்சர்","யூடியூப் + இணையதளம்","வீடியோ செய்திகளின் தொடக்கத்தில் பிராண்ட் குறிப்பு."]]
-  :[["Leaderboard","970×250 · every page","Sits at the top of every page. Highest visibility."],
+  :[["Leaderboard","970×250 · between the stories","Across the full width of the front page, right below the video news, and between the stories on the other pages."],
     ["Sidebar card","300×250 · in the rail","Appears mid-read alongside story pages."],
     ["Section sponsor","A whole section","Sponsor an entire news section end to end."],
     ["Video sponsor","YouTube + site","A brand mention at the head of video reports."]];
@@ -1690,7 +1766,7 @@ V.terms=()=>legalPage("terms");
 V.search=function(q){
  /* every word has to be there, in any order; NFC because a Tamil vowel sign can be typed in two ways */
  const norm=s=>String(s||"").normalize("NFC").toLowerCase(), words=norm(q).split(/\s+/).filter(Boolean);
- const hits=!words.length?[]:items().filter(i=>{
+ const hits=!words.length?[]:items(true).filter(i=>{
   const hay=norm([i.h.ta,i.h.en,i.d?i.d.ta:"",i.d?i.d.en:"",CAT(i.cat).ta,CAT(i.cat).en,i.place?i.place.ta+" "+i.place.en:"",(i.tags?i.tags.ta.concat(i.tags.en):[]).join(" ")].join(" "));
   return words.every(x=>hay.includes(x));
  });
@@ -1721,7 +1797,7 @@ V.notfound=()=>`<div class="wrap"><section>${emptyBox(
    visitors can read published articles and nothing else, and only a
    signed-in account on the allow-list can write.
    ═══════════════════════════════════════════════════════════════════════ */
-const BUILD="2026-12-24.7";
+const BUILD="2026-12-24.9";
 /* Every request has a time limit, and so does reading its answer. The limit is a plain timer, not an
    AbortSignal, on purpose: preview windows copy the options of a fetch to their parent page, and a
    signal cannot be copied, so the request would fail before it was ever sent. */
@@ -2011,7 +2087,6 @@ const DB={loaded:false,ok:false,count:0,error:null};
 function putStories(rows){
  STORIES.length=0;
  (rows&&rows.length?rows.map(rowToStory):SEED_STORIES).forEach(s=>STORIES.push(s));
- if(!STORIES.some(s=>s.lead))STORIES[0].lead=true;
 }
 function putStory(s){const i=STORIES.findIndex(x=>x.id===s.id); if(i<0)STORIES.push(s); else STORIES[i]=s}
 async function loadArticles(){
@@ -2144,6 +2219,24 @@ async function loadSiteSettings(){
 .adprev.busy{opacity:.55}
 .upmsg{align-self:center}.upmsg.ok{color:var(--ok)}.upmsg.bad{color:var(--live)}
 .adprev .ph{font:500 12.5px/1.4 var(--f-body);color:var(--muted);padding:16px;text-align:center}
+.crop{width:min(1090px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--rule);background:var(--surface);color:var(--ink);overflow:auto}
+.crop::backdrop{background:rgba(12,8,18,.66)}
+.crop>div{padding:22px 24px 24px}
+.crop h2{font-size:21px;margin-bottom:4px}
+.crop .hint{font:400 13.5px/1.55 var(--f-body);color:var(--muted)}
+.crop .set{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin-top:16px}
+.crop .set>.label{margin-inline-end:4px}
+.crop .set>.gapl{margin-inline-start:auto}
+.crop .sbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.crop .stage{margin-top:16px;background:var(--sunken);line-height:0;text-align:center}
+.crop canvas{touch-action:none;cursor:grab;max-width:100%;outline-offset:-2px}
+.crop canvas:active{cursor:grabbing}
+.crop .zoom{flex:1 1 220px;max-width:420px;display:flex;align-items:center;gap:12px}
+.crop input[type=range]{flex:1;min-width:0;height:28px;accent-color:var(--accent)}
+.crop [data-go],.crop [data-go]:hover{background:var(--accent);border-color:var(--accent);color:var(--surface)!important}
+.crop .foot2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
+.crop .upmsg{flex:1 1 200px}
+@media (max-width:640px){.crop>div{padding:16px 14px 18px}.crop .set>.gapl{margin-inline-start:0}.crop .foot2 .sbtn{flex:1 1 auto;text-align:center}}
 .cn{margin-top:44px}
 .cn .lead{font-size:14.5px;line-height:1.65;color:var(--muted);margin-bottom:6px;text-wrap:balance}
 .cn .note{margin:14px 0 6px}
@@ -2581,8 +2674,10 @@ function adEditor(key,title,size){
   </div>
   <input type="file" id="${key}-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.heic" class="vh">
   <input type="hidden" id="${key}-src" value="${esc(a.img||"")}">
+  <input type="hidden" id="${key}-cut" value="${esc(a.cut?JSON.stringify(a.cut):"")}">
   <div class="abtns" style="margin-block:12px 18px">
     <button class="sbtn" type="button" data-act="adpick" data-k="${key}">${esc(a.img?t("adReplace"):t("upload"))}</button>
+    <button class="sbtn pri" type="button" data-act="adedit" data-k="${key}" ${a.img?"":"hidden"}>${esc(t("cropBtn"))}</button>
     <button class="sbtn danger" type="button" data-act="adclear" data-k="${key}" ${a.img?"":"hidden"}>${esc(t("remove"))}</button>
     <span class="hint upmsg" id="${key}-msg" role="status" aria-live="polite"></span>
   </div>
@@ -2730,7 +2825,7 @@ Object.assign(T,{
  edit:{ta:"திருத்து",en:"Edit"}, del:{ta:"நீக்கு",en:"Delete"}, view:{ta:"பார்",en:"View"},
  confirmDel:{ta:"உறுதியா?",en:"Sure?"},
  total:{ta:"மொத்தம்",en:"total"}, published:{ta:"வெளியிடப்பட்டது",en:"published"}, drafts:{ta:"வரைவு",en:"draft"},
- leadStory:{ta:"முதன்மைச் செய்தி",en:"Lead story"}, makeLead:{ta:"இதை முகப்புப் பக்க முதன்மைச் செய்தியாக்கு",en:"Make this the front-page lead story"},
+ leadStory:{ta:"முதன்மைச் செய்தி",en:"Lead story"}, makeLead:{ta:"24 மணி நேரம் முகப்புப் பக்க முதன்மைச் செய்தியாக்கு",en:"Make this the lead story of the front page for 24 hours"},
  section:{ta:"பிரிவு",en:"Section"}, dateline:{ta:"இடம்",en:"Dateline"},
  headline:{ta:"தலைப்பு",en:"Headline"}, standfirst:{ta:"முன்னுரை",en:"Standfirst"},
  body:{ta:"செய்தி விவரம்",en:"Body"}, pullquote:{ta:"மேற்கோள்",en:"Pull quote"},
@@ -2750,8 +2845,8 @@ Object.assign(T,{
  deleted:{ta:"நீக்கப்பட்டது.",en:"Deleted."},
  uploading:{ta:"பதிவேற்றுகிறது…",en:"Uploading…"},
  emptyNews:{ta:"இன்னும் செய்திகள் எதுவும் இல்லை",en:"No articles yet"},
- emptyNewsD:{ta:"தளத்தில் தற்போது உள்ளமைக்கப்பட்ட மாதிரிச் செய்திகள் காட்டப்படுகின்றன. அவற்றை இங்கே இறக்கி, திருத்தி, உங்கள் சொந்தச் செய்திகளாக மாற்றலாம்.",
-             en:"The site is showing its built-in starter stories. Import them here and you can edit them into your own."},
+ emptyNewsD:{ta:"முகப்புப் பக்கம் புதிய YouTube வீடியோக்களால் தானாகப் புதுப்பிக்கப்படுகிறது. இங்கே எழுதும் செய்திகளும் உடனே அங்கே சேரும். செய்தி எப்படி அமைகிறது என்று பார்க்க, மாதிரிகளை இறக்கலாம்.",
+             en:"The front page keeps itself up to date with the newest YouTube videos. What you write here joins them at once. Import the samples to see how an article is built."},
  importStarters:{ta:"மாதிரிச் செய்திகளை இறக்கு",en:"Import the starter stories"},
  imported:{ta:"செய்திகள் இறக்கப்பட்டன.",en:"Starter stories imported."},
  settingsNote:{ta:"இவை தளம் முழுவதும் உடனடியாகப் பொருந்தும். HTML கோப்பைத் திருத்த வேண்டியதில்லை.",
@@ -2771,7 +2866,7 @@ Object.assign(T,{
  noRole:{ta:"அனுமதி இல்லை",en:"No newsroom role"},
  ads:{ta:"விளம்பரங்கள்",en:"Ads"}, adWord:{ta:"விளம்பரம்",en:"Advertisement"},
  adsNote:{ta:"இங்கே பதிவேற்றும் படம் உடனே தளம் முழுவதும் அந்த இடத்தில் தோன்றும். முடிவுத் தேதி கடந்ததும் தானாக மறையும்.",en:"The image you upload here appears in that slot across the whole site straight away, and disappears by itself after the end date."},
- adLbTitle:{ta:"மேல் பேனர்",en:"Leaderboard banner"}, adLbSize:{ta:"970 × 250 px · ஒவ்வொரு பக்கத்திலும்",en:"970 × 250 px · on every page"},
+ adLbTitle:{ta:"அகல பேனர்",en:"Leaderboard banner"}, adLbSize:{ta:"970 × 250 px · செய்திகளுக்கு நடுவில், முகப்பில் வீடியோ செய்திகளுக்குக் கீழே",en:"970 × 250 px · between the stories, on the front page below Video news"},
  adSbTitle:{ta:"பக்கப்பட்டி விளம்பரம்",en:"Sidebar ad"}, adSbSize:{ta:"300 × 250 px · செய்திப் பக்கங்களின் ஓரத்தில்",en:"300 × 250 px · beside the stories"},
  adNoImage:{ta:"இன்னும் படம் இல்லை — இப்போது “விளம்பர இடம்” என்ற பெட்டி காட்டப்படுகிறது",en:"No image yet — the 'Ad slot' placeholder is showing"},
  adReplace:{ta:"படத்தை மாற்று",en:"Replace image"},
@@ -2783,6 +2878,16 @@ Object.assign(T,{
  adSave:{ta:"விளம்பரங்களைச் சேமி",en:"Save ads"}, adSaved:{ta:"விளம்பரங்கள் சேமிக்கப்பட்டன — தளத்தில் இப்போது தெரியும்.",en:"Ads saved — they are live on the site now."},
  adUploaded:{ta:"பதிவேற்றப்பட்டது — “சேமி” அழுத்துங்கள்",en:"Uploaded — press Save to put it live"},
  adUpSaved:{ta:"✓ பதிவேற்றி சேமிக்கப்பட்டது — தளத்தில் தெரிகிறது",en:"✓ Uploaded and saved — it's live on the site"},
+ cropBtn:{ta:"படத்தைத் திருத்து",en:"Edit picture"},
+ cropT:{ta:"படத்தை விளம்பர இடத்தில் பொருத்துங்கள்",en:"Fit the picture into the ad place"},
+ cropHint:{ta:"படத்தை இழுத்து நகர்த்துங்கள், கோட்டால் பெரிதாக்குங்கள். சட்டத்துக்குள் தெளிவாகத் தெரியும் பகுதிதான் தளத்தில் வரும்.",en:"Drag the picture to move it, zoom with the slider. The bright part inside the frame is what goes on the site."},
+ cropShape:{ta:"இடம்",en:"Place"}, cropOwn:{ta:"படத்தின் வடிவம்",en:"Shape of the picture"},
+ cropZoom:{ta:"பெரிதாக்கு",en:"Zoom"}, cropFill:{ta:"இடத்தை நிரப்பு",en:"Fill the place"}, cropAll:{ta:"முழுப் படம்",en:"Whole picture"},
+ cropEdge:{ta:"ஓரங்கள்",en:"Edges"}, cropOwnBg:{ta:"படத்தின் நிறங்கள்",en:"Colours of the picture"}, cropWhite:{ta:"வெள்ளை",en:"White"}, cropBlack:{ta:"கருப்பு",en:"Black"},
+ cropSave:{ta:"சேமித்துத் தளத்தில் காட்டு",en:"Save and show on the site"},
+ cropSmall:{ta:"இந்தப் பகுதியில் புள்ளிகள் குறைவு, தளத்தில் சற்று மங்கலாகத் தெரியலாம். பெரிய படம் இருந்தால் அதைப் பயன்படுத்துங்கள்.",en:"This part of the picture has few pixels and may look a little soft on the site. Use a bigger picture if you have one."},
+ cropFar:{ta:"வேறு தளத்தில் உள்ள இந்தப் படத்தை இங்கே திருத்த முடியாது. படக் கோப்பைப் பதிவேற்றுங்கள்.",en:"This picture lives on another site, so it can't be edited here. Upload the file itself."},
+ cropGif:{ta:"நகரும் GIF படம் அப்படியே காட்டப்படும், அதை இங்கே திருத்த முடியாது.",en:"A moving GIF is shown as it is and can't be edited here."},
  adDrop:{ta:"படத்தை இங்கே இழுத்து விடுங்கள் அல்லது தட்டுங்கள்",en:"Drop an image here, or click to choose"},
  adOrLink:{ta:"அல்லது பட இணைப்பை ஒட்டுங்கள்",en:"Or paste an image link"},
  adOrLinkHint:{ta:"https:// என்று தொடங்கும் படத்தின் நேரடி இணைப்பு. Enter அழுத்தினால் சேமிக்கப்படும்.",en:"A direct https:// link to the image. Press Enter to use it."},
@@ -3101,27 +3206,138 @@ function packAd(k){
  if(href&&!/^(https?:|mailto:|tel:)/i.test(href))href="https://"+href;
  const im=$("#"+k+"-img");                                /* its size, so the page can keep the space free while it loads */
  return {img:img.trim(),href:href,alt:$("#"+k+"-alt").value.trim(),until:$("#"+k+"-until").value||"",active:$("#"+k+"-on").checked,
-   w:im.naturalWidth||0,h:im.naturalHeight||0};
+   w:im.naturalWidth||0,h:im.naturalHeight||0,cut:adCut(k)};
 }
+/* where the uploaded original is and which part of it is shown, so that it can be edited again without losing quality */
+function adCut(k){ try{return JSON.parse($("#"+k+"-cut").value||"null")||undefined}catch(e){return undefined} }
 async function saveAds(){
  if(!$("#ad_leaderboard-src")||!$("#ad_sidebar-src"))throw new Error(t("notSaved"));      /* the form is gone: saving now would empty both spaces */
  await patchSettings({ad_leaderboard:packAd("ad_leaderboard"),ad_sidebar:packAd("ad_sidebar")});
 }
 function adMsg(k,m,kind){const e=$("#"+k+"-msg"); if(!e)return; e.textContent=m; e.className="hint upmsg"+(kind?" "+kind:"")}
-function adShow(k,url){
+function adShow(k,url,cut){
  const src=$("#"+k+"-src"); if(!src)return;
+ if(src.value!==(url||"")||cut)$("#"+k+"-cut").value=cut?JSON.stringify(cut):"";
  src.value=url||"";
  const im=$("#"+k+"-img"), ph=im.parentElement.querySelector(".ph"), rm=document.querySelector('[data-act="adclear"][data-k="'+k+'"]');
  if(url)im.src=url; else im.removeAttribute("src");
  im.style.display=url?"":"none"; if(ph)ph.hidden=!!url; if(rm)rm.hidden=!url;
+ const ed=document.querySelector('[data-act="adedit"][data-k="'+k+'"]'); if(ed)ed.hidden=!url;
 }
-async function adStore(k,url){
+async function adStore(k,url,cut){
  if(!$("#"+k+"-src"))return;                             /* left the page while it was uploading */
- adShow(k,url);
+ adShow(k,url,cut);
  /* wait for the new picture, so that its own size is saved and not that of the one before */
  await Promise.race([$("#"+k+"-img").decode().catch(()=>{}),new Promise(r=>setTimeout(r,8000))]);
  if(!$("#"+k+"-src"))return;
  try{ await saveAds(); adMsg(k,t("adUpSaved"),"ok") }catch(e){ adMsg(k,t("adUploaded"),"ok") }
+}
+/* ── the picture editor: a frame in the shape of the place, the picture moves and grows behind it ── */
+const PLACES={ad_leaderboard:[[970,250],[728,90]],ad_sidebar:[[300,250]]};
+const openPic=blob=>new Promise((ok,no)=>{ const u=URL.createObjectURL(blob), i=new Image(); i.onload=()=>i.naturalWidth?ok(i):no(); i.onerror=no; i.src=u; setTimeout(()=>URL.revokeObjectURL(u),60000) });
+const asBlob=(c,q)=>new Promise(r=>c.toBlob(r,"image/webp",q)).then(b=>b&&b.type==="image/webp"?b:new Promise(r=>{      /* this browser cannot write WebP */
+ const d=document.createElement("canvas"); d.width=c.width; d.height=c.height; const g=d.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,d.width,d.height); g.drawImage(c,0,0); d.toBlob(r,"image/jpeg",q) }));
+/* file: what was chosen. was: how this picture was placed the last time, with the address of the original (was.u) */
+async function adCrop(k,file,was){
+ let pic; try{ pic=await openPic(file) }catch(e){ adMsg(k,t("upCantRead"),"bad"); return }
+ const iw=pic.naturalWidth, ih=pic.naturalHeight, shapes=PLACES[k].concat([null]), off=s=>Math.abs(Math.log(iw/ih*s[1]/s[0]));
+ const S={n:was&&shapes[was.n]!==undefined?was.n:PLACES[k].reduce((b,s,i)=>off(s)<off(PLACES[k][b])?i:b,0),z:1,x:0,y:0,bg:was&&was.bg||"own"};
+ let fw,fh,low,full;                                        /* the frame, the zoom that shows all, the zoom that fills it */
+ const ends={}; ["l","r","t","b"].forEach(x=>{ends[x]=edgeOf(pic,x)});
+ const d=document.createElement("dialog"); d.className="crop"; d.setAttribute("aria-label",t("cropT"));
+ const pick=(a,v,s)=>`<button class="sbtn" type="button" data-${a}="${v}">${esc(s)}</button>`;
+ d.innerHTML=`<div><h2>${esc(t("cropT"))}</h2><p class="hint">${esc(t("cropHint"))}</p>
+  <div class="set"><span class="label">${esc(t("cropShape"))}</span>${shapes.map((s,i)=>pick("shape",i,s?s[0]+" × "+s[1]:t("cropOwn"))).join("")}</div>
+  <div class="stage"><canvas tabindex="0" role="img" aria-label="${esc(t("cropHint"))}"></canvas></div>
+  <div class="set tools"><label class="zoom"><span class="label">${esc(t("cropZoom"))}</span><input type="range" min="0" max="100" step="0.5"></label>
+   ${pick("fit","fill",t("cropFill"))}${pick("fit","all",t("cropAll"))}
+   <span class="set gapl edges" style="margin-top:0"><span class="label">${esc(t("cropEdge"))}</span>${pick("bg","own",t("cropOwnBg"))}${pick("bg","white",t("cropWhite"))}${pick("bg","black",t("cropBlack"))}</span></div>
+  <div class="foot2"><button class="sbtn pri" type="button" data-go>${esc(t("cropSave"))}</button><button class="sbtn" type="button" data-no>${esc(t("cancel"))}</button>
+   <span class="hint upmsg" role="status" aria-live="polite"></span></div></div>`;
+ document.body.append(d);
+ const q=s=>d.querySelector(s), cv=q("canvas"), g=cv.getContext("2d"), zoom=q("input"), msg=q(".upmsg"); let px=1, mx=0, my=0, busy=false;
+ const own=()=>!shapes[S.n], hold=(p,size,room)=>size>=room?Math.min(0,Math.max(room-size,p)):Math.max(0,Math.min(room-size,p));
+ const gaps=()=>iw*S.z<fw-.6||ih*S.z<fh-.6;
+ function settle(){ S.z=Math.max(low,Math.min(full*4,S.z)); S.x=hold(S.x,iw*S.z,fw); S.y=hold(S.y,ih*S.z,fh) }
+ function place(z,cx,cy){ S.z=z; settle(); S.x=fw/2-cx*iw*S.z; S.y=fh/2-cy*ih*S.z; settle() }
+ function grow(z,ax,ay){ const o=S.z; S.z=z; const n=Math.max(low,Math.min(full*4,z)); S.x=ax-(ax-S.x)*n/o; S.y=ay-(ay-S.y)*n/o; settle(); draw() }      /* around the point ax, ay */
+ function shape(n,keep){
+  S.n=n; const s=shapes[n]||[Math.min(970,iw),Math.min(970,iw)*ih/iw]; [fw,fh]=s; low=Math.min(fw/iw,fh/ih); full=Math.max(fw/iw,fh/ih);
+  if(keep)place(full*keep.z,keep.x,keep.y); else place(full,.5,.5); size();
+ }
+ function size(){                                          /* the frame as large as there is room for, with a margin that shows what is cut off */
+  const w=q(".stage").clientWidth, m=own()?0:w<640?18:46, tall=Math.max(150,innerHeight*.46);
+  px=Math.min((w-2*m)/fw,(tall-2*m)/fh,k==="ad_sidebar"?1.5:1.15); my=m; mx=m?(w-fw*px)/2:0;
+  const r=Math.min(2,devicePixelRatio||1), W=fw*px+2*mx, H=fh*px+2*my;
+  cv.style.width=W+"px"; cv.style.height=H+"px"; cv.width=Math.round(W*r); cv.height=Math.round(H*r); draw();
+ }
+ function paint(g){                                        /* the edges, then the picture */
+  if(gaps()){                                               /* white, black, or the colours along the picture's own sides */
+   const up=iw*S.z<fw-.6, a=up?S.x+1:S.y+1, b=up?S.x+iw*S.z-1:S.y+ih*S.z-1;
+   g.fillStyle=S.bg==="black"?"#000":"#fff"; g.fillRect(0,0,fw,fh);
+   if(S.bg==="own")[[up?"l":"t",0,a],[up?"r":"b",b,up?fw:fh]].forEach(([s,from,to])=>{ if(!ends[s]||to<=from)return;
+    const n=up?g.createLinearGradient(0,S.y,0,S.y+ih*S.z):g.createLinearGradient(S.x,0,S.x+iw*S.z,0); ends[s].forEach((c,i)=>n.addColorStop((i+.5)/12,c)); g.fillStyle=n;
+    if(up)g.fillRect(from,0,to-from,fh); else g.fillRect(0,from,fw,to-from) });
+  }
+  g.imageSmoothingQuality="high"; g.drawImage(pic,S.x,S.y,iw*S.z,ih*S.z);
+ }
+ function draw(){
+  const r=cv.width/parseFloat(cv.style.width), dark="rgba(18,12,26,.7)", W=fw*px, H=fh*px;
+  g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,W+2*mx,H+2*my); g.save(); g.translate(mx,my); g.scale(px,px);
+  if(my){ g.drawImage(pic,S.x,S.y,iw*S.z,ih*S.z); g.fillStyle=dark; g.fillRect(-mx/px,-my/px,fw+2*mx/px,fh+2*my/px); g.beginPath(); g.rect(0,0,fw,fh); g.clip(); g.clearRect(0,0,fw,fh) }
+  paint(g); g.restore(); if(my){ g.strokeStyle="#fff"; g.lineWidth=2; g.strokeRect(mx-1,my-1,W+2,H+2) }
+  zoom.value=Math.log(S.z/low)/Math.log(full*4/low)*100; q(".tools").hidden=own(); q(".edges").hidden=!gaps();
+  const press=(a,v)=>d.querySelectorAll("[data-"+a+"]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute("data-"+a)===String(v))));
+  press("shape",S.n); press("bg",S.bg); press("fit",Math.abs(S.z-full)<.0001?"fill":Math.abs(S.z-low)<.0001?"all":"");
+  if(!busy){ msg.className="hint upmsg"; msg.textContent=!own()&&S.z>1.15?t("cropSmall"):"" }
+ }
+ d.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b||busy)return;
+  if(b.dataset.shape)shape(+b.dataset.shape); if(b.dataset.bg){S.bg=b.dataset.bg;draw()} if(b.dataset.fit){place(b.dataset.fit==="fill"?full:low,.5,.5);draw()}
+  if("no" in b.dataset)d.close(); if("go" in b.dataset)save() });
+ zoom.addEventListener("input",()=>grow(low*Math.pow(full*4/low,zoom.value/100),fw/2,fh/2));
+ /* one finger or the mouse moves the picture, two fingers or the wheel change its size */
+ const at=new Map(), spot=e=>{const b=cv.getBoundingClientRect(); return [(e.clientX-b.left-mx)/px,(e.clientY-b.top-my)/px]};
+ cv.addEventListener("pointerdown",e=>{ if(own()||busy)return; try{cv.setPointerCapture(e.pointerId)}catch(x){} at.set(e.pointerId,spot(e)) });
+ cv.addEventListener("pointermove",e=>{ const a=at.get(e.pointerId); if(!a)return; const b=spot(e), o=[...at].find(x=>x[0]!==e.pointerId);
+  if(o){ const c=o[1], dist=p=>Math.hypot(p[0]-c[0],p[1]-c[1])||1; at.set(e.pointerId,b); grow(S.z*dist(b)/dist(a),(b[0]+c[0])/2,(b[1]+c[1])/2) }
+  else{ at.set(e.pointerId,b); S.x+=b[0]-a[0]; S.y+=b[1]-a[1]; settle(); draw() } });
+ ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>at.delete(e.pointerId)));
+ cv.addEventListener("wheel",e=>{ if(own()||busy)return; e.preventDefault(); grow(S.z*Math.exp(-e.deltaY*(e.deltaMode?.03:.0015)),...spot(e)) },{passive:false});
+ cv.addEventListener("keydown",e=>{ const n=e.shiftKey?1:10, k2={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key]; if(own()||busy)return;
+  if(k2){ e.preventDefault(); S.x+=k2[0]; S.y+=k2[1]; settle(); draw() } else if(e.key==="+"||e.key==="="||e.key==="-"){ e.preventDefault(); grow(S.z*(e.key==="-"?1/1.08:1.08),fw/2,fh/2) } });
+ async function save(){
+  const go=q("[data-go]"); busy=true; go.disabled=true; msg.className="hint upmsg"; msg.textContent=t("uploading");
+  try{
+   const base=String(file.name||"banner").replace(/\.[^.]+$/,"").slice(0,40), u=was&&was.u||await SB.upload(file); was=Object.assign({},was,{u:u});      /* a second try doesn't upload the original again */
+   let url=u;
+   if(!own()){                                              /* twice the size of the place for sharp screens, but never larger than the picture itself */
+    const f=Math.max(1,Math.min(2,1/S.z)), c=document.createElement("canvas"); c.width=Math.round(fw*f); c.height=Math.round(fh*f); const h=c.getContext("2d"); h.scale(c.width/fw,c.height/fh); paint(h);
+    const b=await asBlob(c,.92); if(!b)throw new Error(t("upCantRead"));
+    url=await SB.upload(new File([b],base+"-"+fw+"x"+fh+(b.type==="image/webp"?".webp":".jpg"),{type:b.type}));
+   }
+   await adStore(k,url,{u:u,n:S.n,z:+(S.z/full).toFixed(4),x:+((fw/2-S.x)/(iw*S.z)).toFixed(4),y:+((fh/2-S.y)/(ih*S.z)).toFixed(4),bg:S.bg}); d.close();
+  }catch(e){ msg.className="hint upmsg bad"; msg.textContent=String(e.message||e) }
+  finally{ busy=false; go.disabled=false }
+ }
+ const fit=()=>size(), gone=()=>d.close(); addEventListener("resize",fit); addEventListener("hashchange",gone);
+ d.addEventListener("cancel",e=>{if(busy)e.preventDefault()}); d.addEventListener("close",()=>{ removeEventListener("resize",fit); removeEventListener("hashchange",gone); d.remove() });
+ d.showModal(); shape(S.n,was&&was.z?was:null); cv.focus({preventScroll:true});
+}
+/* the picture that is on the site now, or better the original it was cut from */
+async function adEdit(k){
+ const cut=adCut(k), url=cut&&cut.u||$("#"+k+"-src").value; if(!url)return;
+ if(/\.gif(\?|$)/i.test(url)){ adMsg(k,t("cropGif"),"bad"); return }
+ adMsg(k,t("loading"),"");
+ try{ const r=await fetch(url,{mode:"cors",cache:"reload"}); if(!r.ok)throw 0; const b=await r.blob(); adMsg(k,"","");
+  await adCrop(k,new File([b],dec(url.split("/").pop().split("?")[0]).replace(/^\d{10,}-/,""),{type:b.type}),Object.assign({u:url},cut)) }
+ catch(e){ adMsg(k,t("cropFar"),"bad") }
+}
+/* a picture that already has the shape of the place goes straight there, any other one is opened in the editor first */
+async function adTake(k,file){
+ const gif=file.type==="image/gif"||/\.gif$/i.test(file.name||""), f=$("#"+k+"-file"); let pic=null, web=file;
+ if(!gif)try{ web=await SB.prepImage(file); pic=await openPic(web) }catch(e){}             /* what can't be read gets its message from the upload */
+ if(!pic||PLACES[k].some(s=>Math.abs(pic.naturalWidth/pic.naturalHeight*s[1]/s[0]-1)<.02))return adUseFile(k,file);
+ if(f)f.value=""; adMsg(k,"",""); return adCrop(k,web);
 }
 async function adUseFile(k,file){
  const box=document.querySelector('[data-drop="'+k+'"]');
@@ -3144,6 +3360,7 @@ async function adUseLink(k,raw){
 /* every button of the newsroom that is not a plain link */
 async function act(b,a,k){
   if(a==="adpick") $("#"+k+"-file").click();
+  if(a==="adedit") await adEdit(k);
   if(a==="adclear"){ adShow(k,""); adMsg(k,t("adWillRemove"),""); }
   if(a==="saveads"){
    try{ await saveAds(); ADM.msg=t("adSaved"); ADM.kind="good"; route({top:true,fresh:true}); }
@@ -3244,14 +3461,14 @@ function bindAdmin(again){
  /* ad image: pick, drop, paste or link — one routine per slot */
  ["ad_leaderboard","ad_sidebar"].forEach(k=>{
   const f=$("#"+k+"-file"); if(!f)return;
-  f.addEventListener("change",()=>{ const file=f.files&&f.files[0]; if(file)adUseFile(k,file) });
+  f.addEventListener("change",()=>{ const file=f.files&&f.files[0]; if(file)adTake(k,file) });
   const box=document.querySelector('[data-drop="'+k+'"]');
   if(box){
    box.addEventListener("click",()=>f.click());
    ["dragenter","dragover"].forEach(ev=>box.addEventListener(ev,e=>{e.preventDefault();box.classList.add("over")}));
    ["dragleave","dragend"].forEach(ev=>box.addEventListener(ev,()=>box.classList.remove("over")));
    box.addEventListener("drop",e=>{e.preventDefault();box.classList.remove("over");
-    const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(file)adUseFile(k,file)});
+    const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(file)adTake(k,file)});
   }
   const lk=$("#"+k+"-url");
   if(lk){ lk.addEventListener("change",()=>adUseLink(k,lk.value));
@@ -3401,8 +3618,9 @@ const faded=p=>{const m=/[?&]oe=([0-9a-f]{8})\b/i.exec(p.image||""); return !!m&
    The nearest in time belong together, one from each network; the tabs of the networks go on showing everything.
    They help each other out: a Reel without a word gets the headline from YouTube (SOCIAL.said), and YouTube's card the
    tall cover of the Reel (.pic), because YouTube's own picture shows a Short small, between two dark bars. */
+const isFilm=p=>p.type==="video"||p.type==="short";
 function stories(posts){
- const film=p=>p.type==="video", kin=new Map(), gone=new Set();
+ const film=isFilm, kin=new Map(), gone=new Set();
  const pair=(as,bs,ms)=>{
   const l=[], used=new Set();
   for(const a of as)for(const b of bs){const d=Math.abs(postTime(a)-postTime(b)); if(d<=ms&&film(a)===film(b))l.push([d,a,b])}
@@ -3435,9 +3653,10 @@ function mergePosts(){
  /* the same list feeds the video sections, so the whole site runs off one request */
  const yt=SOCIAL.posts.filter(p=>p.source==="youtube"&&p.videoId), have=new Set(yt.map(p=>p.videoId));
  VIDEOS.length=0;
+ const reel=new Set(SOCIAL.all.filter(p=>p.source==="youtube"&&p.also).map(p=>p.id));      /* only Shorts are put on Facebook and Instagram as Reels */
  yt.forEach(p=>{
   if(p.image)IMG[p.videoId]=p.image;
-  VIDEOS.push({vid:p.videoId,cat:"district",ts:postTime(p),h:{ta:p.title,en:p.title}});
+  VIDEOS.push({vid:p.videoId,cat:sectionOf(p.title),ts:postTime(p),h:{ta:p.title,en:p.title},short:p.type==="short"||reel.has(p.id),onair:isStream(p)});
  });
  /* the built-in videos fill in only once we know there is nothing newer to wait for */
  if(SOCIAL.done)SEED_VIDEOS.forEach(v=>{if(!have.has(v.vid)&&(v.series||!yt.length))VIDEOS.push(v)});
@@ -3493,7 +3712,7 @@ async function fetchVideo(vid){
 /* Pictures come square, wide and tall, and the news is written into them. So the whole picture is shown, and what is left
    of the square is filled with a blurred copy of it (the browser loads it only once). */
 function sTile(p){
- const m=SRC[p.source]||SRC.youtube, places=[p.source].concat(p.also||[]).map(s=>SRC[s]||SRC.youtube), film=p.type==="video";
+ const m=SRC[p.source]||SRC.youtube, places=[p.source].concat(p.also||[]).map(s=>SRC[s]||SRC.youtube), film=isFilm(p);
  const im=c=>`<img class="${c}" src="${esc(p.pic||p.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
  const marks=`<span class="badges" role="img" aria-label="${esc(places.map(x=>x.n).join(", "))}">${places.map(x=>`<span class="badge">${sv(x.i)}</span>`).join("")}</span>`;
  return `<a class="stile${p.pic?" own":""}" href="${esc(p.url)}" target="_blank" rel="noopener" data-src="${esc(p.source)}">`+
@@ -3594,8 +3813,9 @@ function paintChrome(){
 function fitWords(){
  const v=$("#view"), hs=Array.from(v.querySelectorAll("h1,h2,h3,h4"));
  hs.forEach(h=>{if(h.dataset.fs!=null){h.style.fontSize=h.dataset.fs;h.removeAttribute("data-fs")}});
+ const wide=h=>h.getBoundingClientRect().width, had=hs.map(wide);
  v.classList.add("asis");
- const fit=hs.map(h=>h.scrollWidth>h.clientWidth?h.clientWidth/h.scrollWidth:1);
+ const fit=hs.map((h,i)=>{const w=wide(h); return had[i]&&w>had[i]-.2?had[i]/w:1});      /* the longest word against the width there is */
  v.classList.remove("asis");
  const least=new Map(), list=h=>h.closest(".feed,.picks,.index,.slist,.gal,.g")||h;
  hs.forEach((h,i)=>{if(h.clientWidth)least.set(list(h),Math.min(least.get(list(h))||1,fit[i]))});
@@ -3719,8 +3939,6 @@ function settleScroll(last){
 function dress(mark,desk){
  document.querySelectorAll(".navl").forEach(a=>{const on=a.dataset.r===mark; a.classList.toggle("on",on); if(on)a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current")});
  $("#fab").hidden=desk;                                   /* it would sit on top of the Delete buttons */
- const ad=!desk&&adOk(CONFIG.ads.leaderboard);            /* the top banner: on every page a reader can open */
- put("#topad",ad?adSlot("lb"):""); $("#topad").hidden=!ad;
  const sc=$("#socialcards"); if(sc)sc.innerHTML=followCards();
  paintShare();
  const th=$("#view .phead h1,#view .article h1,#view h1[data-title],#view .adm-bar h1");
@@ -3795,27 +4013,37 @@ if(document.baseURI.split("#")[0]!==location.href.split("#")[0])document.addEven
  const a=e.target.closest('a[href^="#"]'); if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
  e.preventDefault(); location.hash=a.getAttribute("href");
 });
+document.addEventListener("load",e=>{ const im=e.target; if(im&&im.tagName==="IMG"&&im.closest(".adband"))adEnds(im) },true);
 /* a picture that no longer exists turns into the plain placeholder, not a broken icon */
 document.addEventListener("error",e=>{
  const im=e.target; if(!im||im.tagName!=="IMG"||im.closest(".adm"))return;
- const f=im.closest("#view .fig"), ad=im.closest(".adlive"), top=im.closest("#topad");
+ const f=im.closest("#view .fig"), ad=im.closest(".adlive");
  if(f&&f.dataset.or){                                          /* the Reel's cover didn't come: back to YouTube's own picture */
   const u=f.dataset.or; f.removeAttribute("data-or"); f.closest(".stile").classList.remove("own"); f.querySelectorAll("img").forEach(x=>{x.src=u});
  }
  else if(f){ f.querySelectorAll("img").forEach(x=>x.remove()); f.classList.add("ph") }
- else if(ad){ BADIMG.add(im.getAttribute("src")); if(top)top.hidden=true; else ad.remove() }
+ else if(ad&&im.hasAttribute("crossorigin")){ im.removeAttribute("crossorigin"); im.src=im.getAttribute("src") }      /* once more, without looking into its colours */
+ else if(ad&&ad.isConnected){                                  /* an ad without its picture: the space is free again */
+  BADIMG.add(im.getAttribute("src")); const row=ad.closest("[data-booked]");
+  if(row)row.remove(); else ad.outerHTML=adSlot(ad.classList.contains("lb")?"lb":"sb");
+ }
 },true);
 
-let refreshTimer=null;
+let refreshTimer=null, renewed=Date.now();
+/* The front page brings in new articles as well. A reader further down the page is left alone and finds the news on the next page. */
+async function renew(){
+ if(document.visibilityState!=="visible")return;
+ renewed=Date.now();
+ const list=()=>SOCIAL.posts.map(p=>p.id+p.title).concat(STORIES.map(s=>s.id+L(s.h))).join(), was=list(), front=/^#?\/?$/.test(location.hash);
+ await Promise.all([loadSocial(),front&&SB.ready()&&loadArticles()]);
+ if($("#wallbox"))refreshWall(); else if(list()!==was&&scrollY<500)repaint();
+}
 function scheduleRefresh(){
  clearInterval(refreshTimer);
  if(!CONFIG.feed||!CONFIG.feed.endpoint)return;
- const mins=Math.max(2,Number(CONFIG.feed.refreshMinutes)||10);
- refreshTimer=setInterval(()=>{
-  if(document.visibilityState!=="visible")return;
-  loadSocial().then(ok=>{ if(ok)refreshWall() });
- },mins*60000);
+ refreshTimer=setInterval(renew,Math.max(2,Number(CONFIG.feed.refreshMinutes)||10)*60000);
 }
+document.addEventListener("visibilitychange",()=>{if(refreshTimer&&Date.now()-renewed>5*60000)renew()});
 
 /* ═══════════ WIRING ═══════════ */
 function openDrawer(){$("#draw").classList.add("on");$("#scrim").classList.add("on");$("#hamb").setAttribute("aria-expanded","true");$("#d-x").focus({preventScroll:true})}
@@ -3954,10 +4182,13 @@ function boot(){
 
  addEventListener("hashchange",route);
  let nt; addEventListener("resize",()=>{clearTimeout(nt);nt=setTimeout(()=>{fitNav();fitWords()},120)},{passive:true});
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitNav();fitWords();settleScroll()}).catch(()=>{});
+ if(document.fonts&&document.fonts.ready){
+  document.fonts.ready.then(()=>{fitNav();fitWords();settleScroll()}).catch(()=>{});
+  if(document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>{fitNav();fitWords()});      /* the headlines come after the first answer, and their font after them */
+ }
  setTimeout(fitNav,400);
  new MutationObserver(fitWords).observe($("#view"),{childList:true,subtree:true}); fitWords();
- [DESK,TRIO,...ROOM].forEach(m=>m.addEventListener("change",repaint));   /* a wider or narrower window: more or fewer stories in a row */
+ [DESK,PAD,TRIO,...ROOM].forEach(m=>m.addEventListener("change",repaint));   /* a wider or narrower window: more or fewer stories in a row */
  addEventListener("scroll",updateProgress,{passive:true});
  addEventListener("resize",updateProgress,{passive:true});
  $("#hamb").addEventListener("click",openDrawer);

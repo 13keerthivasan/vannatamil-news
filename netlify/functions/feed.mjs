@@ -33,7 +33,7 @@
      ALLOWED_ORIGIN   optional — default *, set to https://vannatamil.news to lock down
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { env, scrub, get, youtube, videosIn, pageOf, keptFor } from "../lib/common.mjs";
+import { env, scrub, get, youtube, shortsOf, videosIn, pageOf, keptFor } from "../lib/common.mjs";
 import { remember, recall } from "../lib/keep.mjs";
 import { linked } from "../lib/link.mjs";
 
@@ -160,7 +160,11 @@ async function buildFeed(e) {
 
   const names = ["youtube", "facebook", "instagram"];
   const settled = await Promise.allSettled([
-    youtube(e, Math.max(limit, num(e, "YT_MAX", 200))), facebook(e, limit, gv), instagram(e, limit, gv)
+    Promise.all([youtube(e, Math.max(limit, num(e, "YT_MAX", 200))), shortsOf(e)]).then(([list, short]) => {
+      for (const p of list) if (short.has(p.videoId)) p.type = "short";
+      return list;
+    }),
+    facebook(e, limit, gv), instagram(e, limit, gv)
   ]);
 
   const sources = {}, posts = [], seen = new Set(), lists = [];
