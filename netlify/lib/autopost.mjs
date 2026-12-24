@@ -5,6 +5,9 @@ const HOURS = 12;                                   /* older news is not worth s
 const TRIES = 5;                                    /* then a video is left alone */
 const PAUSE = 8 * 60e3;                             /* before the same video is tried again */
 const PER_RUN = { facebook: 3, instagram: 2 };      /* the rest follows 15 minutes later */
+const TWIN = 10 * 60e3;                             /* a film put there within ten minutes of YouTube is the same film */
+const PATIENCE = 10 * 60e3;                         /* so long the team has time to put a new video there by hand */
+const LIVE = /🔴|நேரலை|\blive\b/iu;                 /* a live stream can't wait, and nobody uploads it by hand */
 const iso = t => new Date(t).toISOString();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const key = (n, id) => "v/" + n + "/" + id;
@@ -13,7 +16,7 @@ const key = (n, id) => "v/" + n + "/" + id;
    token, permission, limit, account: nothing will get through, so stop. video, network: only this one. */
 export function reason(err) {
   const c = err && err.code;
-  if (["notoken", "notpage", "noaccount", "permission", "network"].includes(c)) return c;
+  if (["notoken", "notpage", "noaccount", "permission", "network", "badsecret"].includes(c)) return c;
   if (c === 190 || c === 102 || c === 463 || c === 467) return "token";
   if (c === 3 || c === 10 || (c >= 200 && c <= 299)) return "permission";
   if (c === 4 || c === 17 || c === 32 || c === 613 || (c === 9 && err.sub === 2207042)) return "limit";
@@ -32,14 +35,37 @@ async function thumbnail(id) {
   return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
 }
 
+/* two titles, compared without hashtags, emojis and punctuation */
+const words = s => String(s || "").toLowerCase().replace(/https?:\S+|#\S+/g, " ").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().slice(0, 40);
+const alike = (a, b) => { a = words(a); b = words(b); const n = Math.min(a.length, b.length); return n > 14 && a.slice(0, n) === b.slice(0, n); };
+
+/* Which of YouTube's videos are on the account although nothing there points to YouTube? The team puts its Shorts there
+   by hand, a minute or two before or after, mostly without a word. So the time decides: one film stands for one video,
+   the nearest, and the same title makes a pair of two that are up to half a day apart.
+   films: [{ at, url, text }]. Answers a Map of video id → link. */
+export function twins(videos, films) {
+  const pairs = [], m = new Map(), used = new Set();
+  for (const f of films) for (const v of videos) {
+    const far = Math.abs(Date.parse(v.published) - f.at), same = alike(v.title, f.text);
+    if (far <= TWIN || (same && far <= HOURS * 3600e3)) pairs.push([same ? far - 1e9 : far, v.videoId, f]);
+  }
+  for (const [, id, f] of pairs.sort((a, b) => a[0] - b[0])) if (!m.has(id) && !used.has(f)) { m.set(id, f.url); used.add(f); }
+  return m;
+}
+
+/* recent(): what is on the account already. links: Map of video id → link, for posts that point to YouTube, by hand or
+   by this job. films: the videos that were put there themselves. */
 const NET = {
   facebook: {
-    /* videos that are on the Page already, by hand or by this job: Map of video id → link */
     async recent(e) {
-      const j = await graph(e, "GET", "/me/posts", { fields: "id,permalink_url,message,attachments{url,unshimmed_url}", limit: 50 });
-      const m = new Map();
-      for (const p of j.data || []) for (const v of videosIn(JSON.stringify(p))) m.set(v, p.permalink_url || "https://www.facebook.com/" + p.id);
-      return m;
+      const j = await graph(e, "GET", "/me/posts", { fields: "id,created_time,permalink_url,message,attachments{media_type,url,unshimmed_url}", limit: 50 });
+      const links = new Map(), films = [];
+      for (const p of j.data || []) {
+        const url = p.permalink_url || "https://www.facebook.com/" + p.id, ids = videosIn(JSON.stringify(p)), a = ((p.attachments || {}).data || [])[0] || {};
+        for (const v of ids) links.set(v, url);
+        if (!ids.length && (/video/.test(a.media_type) || /\/(reel|videos)\//.test(url))) films.push({ at: Date.parse(p.created_time), url, text: p.message });
+      }
+      return { links, films };
     },
     async post(e, page, v) {
       const r = await graph(e, "POST", "/me/feed", { message: v.title, link: v.url });
@@ -48,10 +74,14 @@ const NET = {
   },
   instagram: {
     async recent(e, page) {
-      const j = await graph(e, "GET", "/" + page.ig.id + "/media", { fields: "id,caption,permalink", limit: 50 });
-      const m = new Map();
-      for (const p of j.data || []) for (const v of videosIn(p.caption)) m.set(v, p.permalink || "https://www.instagram.com/");
-      return m;
+      const j = await graph(e, "GET", "/" + page.ig.id + "/media", { fields: "id,caption,permalink,media_type,timestamp", limit: 50 });
+      const links = new Map(), films = [];
+      for (const p of j.data || []) {
+        const url = p.permalink || "https://www.instagram.com/", ids = videosIn(p.caption);
+        for (const v of ids) links.set(v, url);
+        if (!ids.length && p.media_type === "VIDEO") films.push({ at: Date.parse(p.timestamp), url, text: p.caption });
+      }
+      return { links, films };
     },
     /* Instagram takes a picture from a public address in two steps: prepare, then publish */
     async post(e, page, v) {
@@ -116,23 +146,27 @@ export async function autopost(e, store, opt) {
     const me = { ...e, FB_TOKEN: page.token };                 /* from here on, the Page speaks for itself */
     const began = await store.get("on/" + n, { type: "json" });
     const from = Math.max(Date.parse(began && began.at) || o.now, o.now - HOURS * 3600e3);
-    const todo = [];
-    for (const v of videos.filter(v => Date.parse(v.published) > from).reverse()) {      /* oldest first */
+    const todo = [], ripe = v => o.now - Date.parse(v.published) >= PATIENCE || LIVE.test(v.title);
+    for (const v of videos.filter(v => Date.parse(v.published) > from && ripe(v)).reverse()) {      /* oldest first */
       const hit = await store.getWithMetadata(key(n, v.videoId), { type: "json" }), was = hit && hit.data;
       if (!was || (was.state !== "posted" && was.tries < TRIES && o.now - Date.parse(was.at) > PAUSE)) todo.push([v, was, hit && hit.etag]);
     }
     if (!todo.length) return;
 
-    /* Look at the account itself before sending anything. A video that is there already — shared by hand,
-       or sent last time although the answer got lost — is not sent again. */
-    const there = await NET[n].recent(me, page);
-    for (const [v, was, etag] of todo.slice(0, PER_RUN[n])) {
-      if (Date.now() > stop) break;
+    /* Look at the account itself before sending anything. A video that is there already — put there or shared
+       by hand, or sent last time although the answer got lost — is not sent again. */
+    const { links, films } = await NET[n].recent(me, page), hand = twins(videos.filter(v => !links.has(v.videoId)), films);
+    let sent = 0;
+    for (const [v, was, etag] of todo) {
       const k = key(n, v.videoId), rec = { state: "sending", at: iso(o.now), tries: (was ? was.tries : 0) + 1, title: v.title };
       /* claim it: if two runs meet ("Run now" while the timer fires), only one of them gets the video */
-      if (!(await store.setJSON(k, rec, was ? { onlyIfMatch: etag } : { onlyIfNew: true })).modified) continue;
+      const claim = value => store.setJSON(k, value, was ? { onlyIfMatch: etag } : { onlyIfNew: true });
+      if (hand.has(v.videoId)) { await claim({ ...rec, state: "posted", hand: true, url: hand.get(v.videoId) }); continue; }
+      if (sent >= PER_RUN[n] || Date.now() > stop) continue;
+      sent++;
+      if (!(await claim(rec)).modified) continue;
       try {
-        const url = there.get(v.videoId) || await NET[n].post(me, page, v);
+        const url = links.get(v.videoId) || await NET[n].post(me, page, v);
         await store.setJSON(k, { ...rec, state: "posted", url });
         note.posted = { title: v.title, url, at: iso(o.now) };
       } catch (err) {
@@ -151,7 +185,7 @@ export async function autopost(e, store, opt) {
 
 /* for the newsroom page: no ids, no tokens, no raw error texts. linked: there is a key to work with. */
 export async function status(e, store) {
-  const on = switchedOn(e), names = e.NAMES || {}, out = { linked: !!env(e, "FB_TOKEN") };
+  const on = switchedOn(e), names = e.NAMES || {}, out = { linked: !!env(e, "FB_TOKEN"), lasting: !!env(e, "FB_APP_SECRET") };
   for (const n of NETWORKS) {
     const l = on.includes(n) ? await store.get("last/" + n, { type: "json" }).catch(() => null) : null;
     out[n] = { on: on.includes(n), checked: l && l.at, name: (l && l.name) || names[n] || "", problem: (l && l.problem) || "", posted: (l && l.posted) || null, until: (l && l.until) || null };

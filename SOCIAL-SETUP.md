@@ -57,11 +57,12 @@ Set these in your host's dashboard, **not** in the repo.
 | `YT_CHANNEL_ID` | already set to your channel | no |
 | `FB_TOKEN` | a permanent token. Leave it out: the owner connects Facebook in the newsroom (part 4), and that wins | no |
 | `AUTOPOST` | `facebook,instagram`. Leave it out as well: the switches are in the newsroom | no |
+| `FB_APP_SECRET` | the secret of the app website1. Leave it out: the owner pastes it in the newsroom | no |
 | `FB_PAGE_ID` / `IG_USER_ID` | leave unset — found from `FB_TOKEN` | no |
 | `IG_TOKEN` | leave unset: `FB_TOKEN` covers Instagram too | no |
 | `GRAPH_VERSION` | default `v23.0`. Bump if Meta deprecates it | no |
 | `YT_MAX` / `IG_MAX` / `FB_MAX` | how far back to go: default 200 / 120 / 100 | no |
-| `CACHE_SECONDS` | default `900` (15 min) | no |
+| `CACHE_SECONDS` | default `300` (5 min): how long the list is kept before YouTube is asked again | no |
 | `ALLOWED_ORIGIN` | leave unset. Only to keep other sites out: `https://vannatamil.news` | no |
 
 `index.html` already calls `/api/feed`. There is no website change to make.
@@ -91,12 +92,16 @@ private uploads are skipped automatically.
 newsroom (the god admin) sees the button. It takes about three minutes. No access to Netlify is needed,
 no developer, and nobody handles a token.
 
-Two things are needed at Meta, the first time only. Both are in the app **website1**
+Three things are needed at Meta, the first time only. All are in the app **website1**
 (developers.facebook.com → My Apps → **website1**), which belongs to the channel:
 
 1. **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**: add the address of the site,
    exactly as the Settings page shows it (`https://vannatamil.news/`, with the stroke at the end), and save.
 2. **Publish → Publish.** Until then, only people with a role in the app can see what it posts.
+3. **App settings → Basic → App secret → Show**: Facebook asks for the password, then copy the secret, paste it
+   into the box on the Settings page and save. What Facebook's window gives ends after an hour or two; with the
+   secret, the site's server changes it for a connection that lasts. The secret stays on that server and is never
+   shown again. Never put it in a chat, in GitHub or in `index.html`.
 
 Then press the button. Facebook asks on its own page: continue with the account that runs the Page, choose
 **Vannatamilnews** and the Instagram account, leave every permission switched on, confirm. The site asks Meta
@@ -107,7 +112,7 @@ takes the person's word for about 90 days at a time, and it stops when that pers
 password or loses their role at the Page. The newsroom shows the date from the first day on and speaks up two
 weeks before. Then one press on **Connect again** is enough.
 
-**Disconnect** on the same page deletes the key from the site.
+**Disconnect** on the same page deletes the key and the app secret from the site.
 
 If Facebook shows an error instead of its question:
 
@@ -116,6 +121,8 @@ If Facebook shows an error instead of its question:
 | URL blocked, or the domain isn't included in the app's domains | Step 1: the address is missing there, or differs in one character. If the left menu has no **Facebook Login for Business**, add it first: **Add Products → Facebook Login for Business → Set Up**. |
 | Invalid scopes | The app lacks a permission: **Use cases → Customize → Permissions and features → Add**. |
 | The app isn't available, or isn't active | Step 2, or sign in with an account that has a role in the app. |
+
+If a new app secret is made at Meta (**Reset**), the next **Connect again** asks for the new one.
 
 ### Another way: a token that never ends
 
@@ -157,7 +164,7 @@ weeks. A token that ends within three days is a test token and is refused.
 **The token stops working only** if someone deletes the system user, revokes the token, or removes the
 app. Then the newsroom says so, and step 4 makes a new one.
 
-*For developers:* `FB_TOKEN` and `AUTOPOST` as environment variables in Netlify still work. What the
+*For developers:* `FB_TOKEN`, `FB_APP_SECRET` and `AUTOPOST` as environment variables in Netlify work as well. What the
 owner saves in the newsroom wins over them, "Disconnect" included.
 
 ---
@@ -221,11 +228,13 @@ the last post. **Switch off** beside each of them stops it at once.
 
 - It looks at the channel every 15 minutes. Videos from before it was switched on are never sent,
   nor anything older than 12 hours.
+- A new video waits ten minutes, in case the team puts it there by hand. Live streams go out at once.
 - At most 3 videos go to Facebook and 2 to Instagram per look; the rest follow 15 minutes later.
-- It looks at the Page and the account first. A video you shared by hand is not posted again, and a
-  post you delete stays deleted.
-- On the website's social wall, posts that only pass on a video are left out, so the same video does
-  not show up three times.
+- It looks at the Page and the account first. What is there already is not posted again: a shared YouTube
+  link, a video or Reel that was uploaded within ten minutes of YouTube, or one with the same headline.
+  A post you delete stays deleted.
+- On the website's social wall, a picture or Short that is on two or three networks appears once, with a
+  mark for each of them. Posts that only pass on a video are left out.
 - It needs Netlify (a timer and a small store). On another host the rest of the site works without it.
 
 ### If a red line appears on the Settings page
