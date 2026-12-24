@@ -66,6 +66,17 @@ export async function youtubeApi(ch, key, max) {
   return out.slice(0, max);
 }
 
+/* Which of the newest videos are Shorts? YouTube keeps a list of those as well, with UUSH in place of UC. Its guide doesn't
+   mention the list, so nothing depends on it: without an answer no video is marked. Costs 1 unit. */
+export async function shortsOf(e) {
+  const key = env(e, "YT_API_KEY"), list = uploads(env(e, "YT_CHANNEL_ID", CHANNEL)).replace(/^UU/, "UUSH");
+  if (!key) return new Set();
+  try {
+    const res = await get("https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=" + encodeURIComponent(list) + "&key=" + encodeURIComponent(key), 4000);
+    return new Set(((await res.json()).items || []).map(i => i.contentDetails.videoId));
+  } catch (_) { return new Set(); }
+}
+
 /* A channel's latest 15 uploads from YouTube's public list: no key, nothing to expire. Since December 2026
    it answers "503, unavailable" most of the time, for every channel. Measured from Netlify on the 23rd: one try
    in thirty gets through and takes a twentieth of a second. After that YouTube hands out its cached copy, but
